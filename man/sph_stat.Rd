@@ -129,8 +129,9 @@ matrix is obtained by setting \code{scalar_prod = TRUE} in
 \code{\link{Psi_mat}}.
 }
 \section{Warning}{
- Be careful on avoiding the next bad usages of the
-functions, which will produce spurious results:
+
+Be careful on avoiding the next bad usages of the functions, which will
+produce spurious results:
 \itemize{
   \item The directions in \code{X} do \emph{not} have unit norm.
   \item \code{X} does \emph{not} contain \code{Psi_mat(X)} when

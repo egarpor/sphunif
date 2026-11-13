@@ -42,15 +42,4 @@ unsorted or contains \code{NA}s. Use \code{quantile_col} if these
 assumptions cannot be guaranteed.
 }
 
-\examples{
-# quantile_sorted() requires a sorted and NA-free vector
-x_sorted <- sort(rnorm(50))
-sphunif:::quantile_sorted(x_sorted = x_sorted, probs = c(0.25, 0.5, 0.95))
-quantile(x_sorted, probs = c(0.25, 0.5, 0.95), type = 7, names = FALSE)
-
-# quantile_col() delegates to stats::quantile() if unsorted or if NAs
-x <- rnorm(50)
-sphunif:::quantile_col(x = x, probs = c(0.25, 0.5, 0.95))
-sphunif:::quantile_col(x = c(NA, sort(x)), probs = c(0.25, 0.5, 0.95))
-}
 \keyword{internal}

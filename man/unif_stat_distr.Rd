@@ -76,7 +76,8 @@ squared random variables. Defaults to \code{1e4}.}
 names containing the character vector \code{type}, that results from
 extracting \code{$stats_MC} from a call to \code{\link{unif_stat_MC}}. If
 provided, the computation of Monte Carlo statistics when \code{approx = "MC"}
-is skipped. \code{stats_MC} is checked internally to see if it is sorted.
+is skipped. The columns of \code{stats_MC} are sorted internally, and their
+\code{NA}s, if any, are discarded columnwise.
 Internally computed if \code{NULL} (default).}
 
 \item{K_max}{integer giving the truncation of the series that compute the
@@ -88,8 +89,19 @@ function of the weighted sum of chi squared random variables. Must be
 (Hall--Buckley--Eagleson), or \code{"MC"} (Monte Carlo; only for distribution
 or quantile functions). Defaults to \code{"I"}.}
 
-\item{Stephens}{compute Stephens (1970) modification so that the null
-distribution of the is less dependent on the sample size?}
+\item{Stephens}{compute Stephens (1970) modification, so that the null
+distribution of the statistic is less dependent on the sample size \eqn{n}?
+Defaults to \code{FALSE}. The modified statistics \eqn{T_n^*}, whose exact
+null distributions are well approximated by the asymptotic null distributions
+of \eqn{T_n} (Table 8 in Fernández-de-Marcos and García-Portugués, 2023),
+are
+\deqn{D_n^* = D_n(1 + 0.12 / \sqrt{n} + 0.11 / n),}
+\deqn{V_n^* = V_n(1 + 0.155 / \sqrt{n} + 0.24 / n),}
+\deqn{W_n^{2*} = (W_n^2 - 0.4 / n + 0.6 / n^2)(1 + 1 / n),}
+\deqn{U_n^{2*} = (U_n^2 - 0.1 / n + 0.1 / n^2)(1 + 0.8 / n),}
+for the Kolmogorov-Smirnov (\code{KS = TRUE}), Kuiper (\code{KS = FALSE}),
+Cramér-von Mises (\code{CvM = TRUE}), and Watson (\code{CvM = FALSE})
+statistics, respectively.}
 
 \item{CCF09_dirs}{a matrix of size \code{c(n_proj, p)} containing
 \code{n_proj} random directions (in Cartesian coordinates) on

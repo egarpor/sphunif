@@ -219,10 +219,23 @@ Hodges-Ajne statistic? Defaults to \code{FALSE}.}
 Defaults to \code{TRUE}.}
 
 \item{second_term}{use the second-order series expansion for the distribution
-of the Kuiper statistic? Defaults to \code{TRUE}.}
+of the Kuiper statistic? Ignored if \code{Stephens = TRUE}, as both are
+alternative finite-\eqn{n} corrections of the asymptotic distribution.
+Defaults to \code{TRUE}.}
 
-\item{Stephens}{compute Stephens (1970) modification so that the null
-distribution of the is less dependent on the sample size?}
+\item{Stephens}{compute Stephens (1970) modification, so that the null
+distribution of the statistic is less dependent on the sample size \eqn{n}?
+Defaults to \code{FALSE}. The modified statistics \eqn{T_n^*}, whose exact
+null distributions are well approximated by the asymptotic null distributions
+of \eqn{T_n} (Table 8 in Fernández-de-Marcos and García-Portugués, 2023),
+are
+\deqn{D_n^* = D_n(1 + 0.12 / \sqrt{n} + 0.11 / n),}
+\deqn{V_n^* = V_n(1 + 0.155 / \sqrt{n} + 0.24 / n),}
+\deqn{W_n^{2*} = (W_n^2 - 0.4 / n + 0.6 / n^2)(1 + 1 / n),}
+\deqn{U_n^{2*} = (U_n^2 - 0.1 / n + 0.1 / n^2)(1 + 0.8 / n),}
+for the Kolmogorov-Smirnov (\code{KS = TRUE}), Kuiper (\code{KS = FALSE}),
+Cramér-von Mises (\code{CvM = TRUE}), and Watson (\code{CvM = FALSE})
+statistics, respectively.}
 
 \item{abs_val}{compute the distribution associated to the absolute value of
 the Darling's log gaps statistic? Defaults to \code{TRUE}.}
@@ -284,6 +297,29 @@ uniformity statistics.
 \details{
 Descriptions and references for most of the tests are available
 in García-Portugués and Verdebout (2018).
+
+\code{Stephens = TRUE} in \code{p_cir_stat_Kuiper} and
+\code{p_cir_stat_Watson} approximates the \emph{exact-\eqn{n}} null
+distribution of the \emph{unmodified} statistic \eqn{T_n} -- the one returned
+by \code{\link{cir_stat_Kuiper}} and \code{\link{cir_stat_Watson}} with
+\code{Stephens = FALSE}, and by \code{\link{unif_stat}} -- by evaluating the
+asymptotic distribution at the modified statistic \eqn{T_n^*} given in
+\code{\link{cir_stat}}. That is, following Fernández-de-Marcos and
+García-Portugués (2023), \eqn{P[T_n \le x] \approx F_\infty(T_n^*(x))}, which
+is equivalent to rejecting at level \eqn{\alpha} when
+\eqn{T_n^* > T_{\infty;\alpha}}. Therefore, the modification is
+\emph{coherent} with the statistic and with the density:
+\preformatted{
+p_cir_stat_X(x, n, Stephens = TRUE) == p_cir_stat_X(T*(x), n)
+d_cir_stat_X(x, n, Stephens = TRUE) == d_cir_stat_X(T*(x), n) * dT*(x) / dx
+}
+
+The Kolmogorov-Smirnov and Cramér-von Mises statistics, available in
+\code{\link{unif_stat}} as \code{"KS"} and \code{"CvM"}, have no dedicated
+distribution functions. Their Stephens (1970) modifications are used by
+evaluating the asymptotic distribution at the modified statistic, e.g.,
+\code{p_Kolmogorov(cir_stat_Kuiper(Theta, KS = TRUE, Stephens = TRUE))} for
+the Kolmogorov-Smirnov statistic.
 }
 \examples{
 # Ajne
@@ -335,6 +371,17 @@ for (i in seq_along(n)) {
   curve(d_cir_stat_Watson(x, n = n[i], Stephens = TRUE), n = 2e2,
         col = col[i], lty = 2, add = TRUE)
 }
+
+# The Stephens (1970) modification is coherent with the statistic: it
+# evaluates the asymptotic distribution at the modified statistic
+n <- 15
+Theta <- r_unif_cir(n = n, M = 5)
+p_cir_stat_Watson(cir_stat_Watson(Theta), n = n, Stephens = TRUE)
+p_cir_stat_Watson(cir_stat_Watson(Theta, Stephens = TRUE), n = n)
+
+# The Kolmogorov-Smirnov and Cramer-von Mises statistics have no dedicated
+# distributions, so their modifications are used in this explicit way
+p_Kolmogorov(cir_stat_Kuiper(Theta, KS = TRUE, Stephens = TRUE))
 
 # Maximum uncovered spacing
 curve(d_cir_stat_Max_uncover(x), from = -3, to = 6, n = 2e2, ylim = c(0, 1))
@@ -436,7 +483,16 @@ curve(d_cir_stat_Sobolev(x = x, vk2 = vk2), to = 3, n = 2e2, ylim = c(0, 2))
 curve(p_cir_stat_Sobolev(x = x, vk2 = vk2), n = 2e2, col = 2, add = TRUE)
 }
 \references{
+Fernández-de-Marcos, A. and García-Portugués, E. (2023) Data-driven
+stabilizations of goodness-of-fit tests. \emph{Computational Statistics &
+Data Analysis}, 179:107653. \doi{10.1016/j.csda.2022.107653}
+
 García-Portugués, E. and Verdebout, T. (2018) An overview of
 uniformity tests on the hypersphere. \emph{arXiv:1804.00286}.
 \doi{10.48550/arXiv.1804.00286}
+
+Stephens, M. A. (1970) Use of the Kolmogorov-Smirnov, Cramér-von Mises and
+related statistics without extensive tables. \emph{Journal of the Royal
+Statistical Society, Series B (Methodological)}, 32(1):115--122.
+\doi{10.1111/j.2517-6161.1970.tb00821.x}
 }

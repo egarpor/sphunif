@@ -74,7 +74,8 @@ squared random variables. Defaults to \code{1e4}.}
 names containing the character vector \code{type}, that results from
 extracting \code{$stats_MC} from a call to \code{\link{unif_stat_MC}}. If
 provided, the computation of Monte Carlo statistics when \code{approx = "MC"}
-is skipped. \code{stats_MC} is checked internally to see if it is sorted.
+is skipped. The columns of \code{stats_MC} are sorted internally, and their
+\code{NA}s, if any, are discarded columnwise.
 Internally computed if \code{NULL} (default).}
 
 \item{crit_val}{table with critical values for the tests, to be used if
@@ -198,6 +199,27 @@ values for the significance levels \code{alpha} correspond to the
 
 When \code{p_value = "asymp"}, tests that do not have an implemented or
 known asymptotic are omitted, and a warning is generated.
+
+When \code{p_value = "MC"}, the \eqn{p}-value is computed as
+\eqn{(1 + \#\{T_j^\ast \ge T\}) / (M + 1)}, where \eqn{T} is the observed
+statistic and \eqn{T_1^\ast, \ldots, T_M^\ast} are the Monte Carlo
+statistics. The \eqn{+1} correction returns a valid \eqn{p}-value that is
+bounded below by \eqn{1 / (M + 1)}, instead of one that can be exactly zero.
+If \code{stats_MC} is provided, it must contain the statistics in
+\code{type}; additional statistics are ignored and the columns are sorted
+internally, so \eqn{M} is the number of \code{NA}-free entries of each
+column of \code{stats_MC}.
+
+The \code{reject} entry of the returned \code{htest} object is
+not derived from the \eqn{p}-value, but from the comparison
+\code{statistic >= crit_val}, with \code{crit_val} the type-7
+\eqn{(1 - \alpha)}-quantile of the Monte Carlo statistics. Both rules
+differ by at most one order statistic, so they may disagree for observed
+statistics that fall right at the critical value. Note also that
+\code{\link{unif_stat_distr}} with \code{approx = "MC"} returns the plain
+empirical cdf of the Monte Carlo statistics, so
+\code{1 - unif_stat_distr(...)} differs from the \eqn{p}-value above in the
+\eqn{+1} correction and in the treatment of ties.
 
 When \code{p_value = "MC"}, it is possible to have a progress bar indicating
 the Monte Carlo simulation progress if \code{unif_test} is wrapped with

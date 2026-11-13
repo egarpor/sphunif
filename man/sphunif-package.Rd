@@ -27,6 +27,10 @@ and García-Portugués (2024) \doi{10.1016/j.spl.2024.110218} and
 García-Portugués et al. (2025) \doi{10.1080/01621459.2025.2566414}.
 }
 \references{
+Fernández-de-Marcos, A. and García-Portugués, E. (2023) Data-driven
+stabilizations of goodness-of-fit tests. \emph{Computational Statistics &
+Data Analysis}, 179:107653. \doi{10.1016/j.csda.2022.107653}
+
 Fernández-de-Marcos, A. and García-Portugués, E. (2024) A stereographic test
 of spherical uniformity. \emph{Statistics & Probability Letters},
 215:110218. \doi{10.1016/j.spl.2024.110218}

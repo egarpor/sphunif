@@ -156,8 +156,9 @@ A list with the following entries:
   \item \code{power_MC}: a data frame of size
   \code{c(nrow(crit_val), length(type))}, with column names given by
   \code{type} and rows corresponding to the significance levels of
-  \code{crit_val}, that contains the empirical powers of the tests. \code{NA}
-  if \code{crit_val = NULL}.
+  \code{crit_val}, that contains the empirical powers of the tests, computed
+  as the proportion of Monte Carlo statistics that are larger than or equal
+  to \code{crit_val}. \code{NA} if \code{crit_val = NULL}.
   \item \code{stats_MC}: a data frame of size \code{c(M, length(type))}, with
   column names given by \code{type}, that contains the Monte Carlo
   statistics.

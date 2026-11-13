@@ -27,8 +27,8 @@ matrix of size \code{c(n, p)}.}
 \description{
 Rotate a sample of spherical data by a rotation matrix
 \eqn{\boldsymbol{H}_{\boldsymbol{a},\boldsymbol{b}} =
-(\boldsymbol{a}+\boldsymbol{b})(\boldsymbol{a}+\boldsymbol{b})' / (1 +
-\boldsymbol{a}'\boldsymbol{b}) - \boldsymbol{I}_p}.
+(\boldsymbol{a}+\boldsymbol{b})(\boldsymbol{a}+\boldsymbol{b})' /
+(1 + \boldsymbol{a}'\boldsymbol{b}) - \boldsymbol{I}_p}.
 }
 \details{
 The vectors \code{a} and \code{b} are checked for unit norms.

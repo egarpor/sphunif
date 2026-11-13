@@ -65,7 +65,7 @@ for a sample \eqn{\boldsymbol{X}_1,\ldots,\boldsymbol{X}_n\in
 
 For a circular sample \eqn{\Theta_1, \ldots, \Theta_n \in [0, 2\pi)},
 \eqn{\boldsymbol\Psi} can be expressed as
-\deqn{\Psi_{ij}=\pi-|\pi-|\Theta_i-\Theta_j\|,\quad i,j=1,\ldots,n.}
+\deqn{\Psi_{ij}=\pi-|\pi-|\Theta_i-\Theta_j||,\quad i,j=1,\ldots,n.}
 }
 \section{Warning}{
 

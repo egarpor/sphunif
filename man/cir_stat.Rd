@@ -124,8 +124,19 @@ of \code{Theta} is sorted internally.}
 invariant under origin shifts) instead of the Kuiper statistic? Defaults to
 \code{FALSE}.}
 
-\item{Stephens}{compute Stephens (1970) modification so that the null
-distribution of the is less dependent on the sample size?}
+\item{Stephens}{compute Stephens (1970) modification, so that the null
+distribution of the statistic is less dependent on the sample size \eqn{n}?
+Defaults to \code{FALSE}. The modified statistics \eqn{T_n^*}, whose exact
+null distributions are well approximated by the asymptotic null distributions
+of \eqn{T_n} (Table 8 in Fernández-de-Marcos and García-Portugués, 2023),
+are
+\deqn{D_n^* = D_n(1 + 0.12 / \sqrt{n} + 0.11 / n),}
+\deqn{V_n^* = V_n(1 + 0.155 / \sqrt{n} + 0.24 / n),}
+\deqn{W_n^{2*} = (W_n^2 - 0.4 / n + 0.6 / n^2)(1 + 1 / n),}
+\deqn{U_n^{2*} = (U_n^2 - 0.1 / n + 0.1 / n^2)(1 + 0.8 / n),}
+for the Kolmogorov-Smirnov (\code{KS = TRUE}), Kuiper (\code{KS = FALSE}),
+Cramér-von Mises (\code{CvM = TRUE}), and Watson (\code{CvM = FALSE})
+statistics, respectively.}
 
 \item{CvM}{compute the Cramér-von Mises statistic (which is \emph{not}
 invariant under origin shifts) instead of the Watson statistic? Defaults to
@@ -227,8 +238,9 @@ statistics \code{2 * cir_stat_Watson} and \code{cir_stat_Rothman},
 respectively.
 }
 \section{Warning}{
- Be careful on avoiding the next bad usages of the
-functions, which will produce spurious results:
+
+Be careful on avoiding the next bad usages of the functions, which will
+produce spurious results:
 \itemize{
   \item The entries of \code{Theta} are \emph{not} in \eqn{[0, 2\pi)}.
   \item \code{Theta} does \emph{not} contain the circular gaps when
@@ -403,7 +415,16 @@ abline(h = cir_stat_PAD(Theta[, 2, drop = FALSE]), col = 2)
 abline(h = mean(AD_alpha), col = 3)
 }
 \references{
+Fernández-de-Marcos, A. and García-Portugués, E. (2023) Data-driven
+stabilizations of goodness-of-fit tests. \emph{Computational Statistics &
+Data Analysis}, 179:107653. \doi{10.1016/j.csda.2022.107653}
+
 García-Portugués, E. and Verdebout, T. (2018) An overview of uniformity
 tests on the hypersphere. \emph{arXiv:1804.00286}.
 \doi{10.48550/arXiv.1804.00286}
+
+Stephens, M. A. (1970) Use of the Kolmogorov-Smirnov, Cramér-von Mises and
+related statistics without extensive tables. \emph{Journal of the Royal
+Statistical Society, Series B (Methodological)}, 32(1):115--122.
+\doi{10.1111/j.2517-6161.1970.tb00821.x}
 }

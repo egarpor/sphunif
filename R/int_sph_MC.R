@@ -68,8 +68,8 @@
 int_sph_MC <- function(f, p, M = 1e4, cores = 1, chunks = ceiling(M / 1e3),
                        seeds = NULL, ...) {
 
-  # Chunk large n * M to avoid memory issues
-  small_M <- M %/% chunks
+  # Chunk large M to avoid memory issues
+  small_M <- ceiling(M / chunks)
 
   # Extra arguments for foreach::foreach and f
   dots <- list(...)
@@ -87,9 +87,18 @@ int_sph_MC <- function(f, p, M = 1e4, cores = 1, chunks = ceiling(M / 1e3),
 
   }
 
-  # Parallel backend
+  # Parallel backend. For cores == 1 use a sequential plan to avoid the
+  # overhead of spawning a background worker.
   old_dopar <- doFuture::registerDoFuture()
-  old_plan <- future::plan(future::multisession(), workers = cores)
+  old_plan <- if (cores == 1) {
+
+    future::plan(future::sequential)
+
+  } else {
+
+    future::plan(future::multisession(), workers = cores)
+
+  }
   on.exit({
 
     with(old_dopar, foreach::setDoPar(fun = fun, data = data, info = info))
@@ -141,8 +150,9 @@ int_sph_MC <- function(f, p, M = 1e4, cores = 1, chunks = ceiling(M / 1e3),
 
   }
 
-  # Return integral approximation, dropping seeds
-  int <- rotasym::w_p(p = p) * as.numeric(int) / M
+  # Return integral approximation, dropping seeds. The average is taken over
+  # the chunks * small_M simulated samples, which may exceed M.
+  int <- rotasym::w_p(p = p) * as.numeric(int) / (chunks * small_M)
   return(int)
 
 }

@@ -442,8 +442,7 @@ d_sph_stat_Sobolev <- function(x, p, vk2 = c(0, 0, 1), method = "I", ...) {
 p_sph_stat_Softmax <- function(x, p, kappa = 1, K_max = 1e3, thre = 0,
                                method = "I", ...) {
 
-  # psi_tilde_0 is the shift from U-stat to V-stat, with an exact b_0
-  # (spline = FALSE), as any error in it propagates to the shift.
+  # psi_tilde_0 is the shift from U-stat to V-stat
   b_0 <- exp(switch((p > 2) + 1,
                     DirStats::log_besselI_scaled(nu = 0, x = kappa,
                                                  spline = FALSE),
@@ -465,8 +464,7 @@ p_sph_stat_Softmax <- function(x, p, kappa = 1, K_max = 1e3, thre = 0,
 d_sph_stat_Softmax <- function(x, p, kappa = 1, K_max = 1e3, thre = 0,
                                method = "I", ...) {
 
-  # psi_tilde_0 is the shift from U-stat to V-stat, with an exact b_0
-  # (spline = FALSE), as any error in it propagates to the shift.
+  # psi_tilde_0 is the shift from U-stat to V-stat
   b_0 <- exp(switch((p > 2) + 1,
                     DirStats::log_besselI_scaled(nu = 0, x = kappa,
                                                  spline = FALSE),

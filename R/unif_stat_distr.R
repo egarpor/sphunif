@@ -28,7 +28,8 @@
 #' names containing the character vector \code{type}, that results from
 #' extracting \code{$stats_MC} from a call to \code{\link{unif_stat_MC}}. If
 #' provided, the computation of Monte Carlo statistics when \code{approx = "MC"}
-#' is skipped. \code{stats_MC} is checked internally to see if it is sorted.
+#' is skipped. The columns of \code{stats_MC} are sorted internally, and their
+#' \code{NA}s, if any, are discarded columnwise.
 #' Internally computed if \code{NULL} (default).
 #' @inheritParams unif_stat
 #' @inheritParams cir_stat
@@ -419,19 +420,18 @@ unif_stat_distr <- function(x, type, p, n, approx = "asymp", M = 1e4,
 
       }
 
-      # Sort for faster comparisons
-      if (any(apply(stats_MC, 2, is.unsorted))) {
-
-        stats_MC <- as.data.frame(sort_each_col(as.matrix(stats_MC)))
-        names(stats_MC) <- names_stats_MC
-
-      }
-
       # Match columns of stats_MC with stats_type
-      stats_MC <- stats_MC[, pmatch(x = stats_type_vec, table = names_stats_MC),
+      stats_MC <- stats_MC[, match(x = stats_type_vec, table = names_stats_MC),
                            drop = FALSE]
 
     }
+
+    # Discard NAs and sort the columns increasingly, unless already sorted, as
+    # ecdf_bin(data_sorted = TRUE) assumes sorted and NA-free columns.
+    stats_MC <- lapply(stats_MC, function(x) {
+      x <- x[!is.na(x)]
+      if (is.unsorted(x)) sort(x) else x
+    })
 
     # Is it required to sort x?
     if (any(apply(x, 2, is.unsorted))) {

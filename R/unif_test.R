@@ -84,6 +84,18 @@
 #' When \code{p_value = "asymp"}, tests that do not have an implemented or
 #' known asymptotic are omitted, and a warning is generated.
 #'
+#' When \code{p_value = "MC"}, the \eqn{p}-value is computed as
+#' \eqn{(1 + \#\{T_j^\ast \ge T\}) / (M + 1)}, where \eqn{T} is the observed
+#' statistic and \eqn{T_1^\ast, \ldots, T_M^\ast} are the Monte Carlo
+#' statistics. If \code{stats_MC} is provided, it must contain the statistics in
+#' \code{type} (additional statistics are ignored).
+#'
+#' The \code{reject} entry of the returned \code{htest} object is
+#' not derived from the \eqn{p}-value, but from the comparison
+#' \code{statistic >= crit_val}, with \code{crit_val} the type-7
+#' \eqn{(1 - \alpha)}-quantile of the Monte Carlo statistics. Both rules
+#' may disagree for observed statistics that fall right at the critical value.
+#'
 #' When \code{p_value = "MC"}, it is possible to have a progress bar indicating
 #' the Monte Carlo simulation progress if \code{unif_test} is wrapped with
 #' \code{\link[progressr:with_progress]{progressr::with_progress}} or if
@@ -106,7 +118,7 @@
 #' Descriptions and references for most of the tests are available
 #' in García-Portugués and Verdebout (2018).
 #' @references
-#' García-Portugués, E. and Verdebout, T. (2018) An overview of uniformity
+#' García-Portugués, E. and Verdebout, T. (2018). An overview of uniformity
 #' tests on the hypersphere. \emph{arXiv:1804.00286}.
 #' \doi{10.48550/arXiv.1804.00286}
 #' @examples
@@ -428,7 +440,7 @@ unif_test <- function(data, type = "all", p_value = "asymp",
       }
 
       # Match columns of crit_val with stats_type_vec
-      crit_val <- crit_val[, pmatch(x = stats_type_vec, table = names_crit_val),
+      crit_val <- crit_val[, match(x = stats_type_vec, table = names_crit_val),
                            drop = FALSE]
 
     }
@@ -457,17 +469,43 @@ unif_test <- function(data, type = "all", p_value = "asymp",
                                Stein_cf = Stein_cf, Stereo_a = Stereo_a,
                                ...)$stats_MC
 
+    } else {
+
+      # Check if there is any missing statistic in stats_MC
+      names_stats_MC <- names(stats_MC)
+      missing_stats_MC <- !(stats_type_vec %in% names_stats_MC)
+      if (any(missing_stats_MC)) {
+
+        stop(paste0("Missing statistics in stats_MC: \"",
+                    paste(stats_type_vec[missing_stats_MC],
+                          collapse = "\", \""), "\"."))
+
+      }
+
+      # Match columns of stats_MC with stats_type_vec
+      stats_MC <- stats_MC[, match(x = stats_type_vec, table = names_stats_MC),
+                           drop = FALSE]
+
     }
 
-    # p-values
-    p_val <- 1 - as.data.frame(sapply(stats_type_vec, function(distr) {
-      ecdf_bin(data = stats_MC[[distr]], sorted_x = stat[[distr]],
-               data_sorted = TRUE, efic = TRUE, divide_n = TRUE)
+    # Discard NAs and sort the columns increasingly, unless already sorted, as
+    # the p-values and critical values below assume sorted and NA-free columns.
+    stats_MC <- lapply(stats_MC, function(x) {
+      x <- x[!is.na(x)]
+      if (is.unsorted(x)) sort(x) else x
+    })
+
+    # p-values with the (1 + #{T_j >= T}) / (M + 1) correction. The number of
+    # Monte Carlo replications is taken columnwise, as the discarded NAs may
+    # differ across columns.
+    p_val <- as.data.frame(sapply(stats_type_vec, function(distr) {
+      (1 + sum(stats_MC[[distr]] >= drop(stat[[distr]]))) /
+        (length(stats_MC[[distr]]) + 1)
     }, simplify = FALSE))
 
-    # Critical values (stats_MC columns are already sorted; use the shortcut).
-    # rbind() keeps crit_val a matrix when length(alpha) == 1.
-    crit_val <- rbind(apply(stats_MC, 2, quantile_col, probs = 1 - alpha))
+    # Critical values. The columns of stats_MC are sorted increasingly and free
+    # of NAs, so the quantile_sorted() is applicable.
+    crit_val <- rbind(sapply(stats_MC, quantile_sorted, probs = 1 - alpha))
     rownames(crit_val) <- alpha
 
     # Rejection?

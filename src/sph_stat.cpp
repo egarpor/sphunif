@@ -304,7 +304,9 @@ arma::vec sph_stat_Pycke(arma::cube X, bool Psi_in_X = false,
   if (p > 3) {
 
     // Compute Riesz statistic
-    Rcpp::warning("Pycke statistic is only defined for p = 2,3. Using Riesz statistic with s = 0 instead, which behaves consistently across dimensions.");
+    Rcpp::warning("Pycke statistic is only defined for p = 2,3. Using Riesz "
+                  "statistic with s = 0 instead, which behaves consistently "
+                  "across dimensions.");
     arma::vec Gamman = sph_stat_Riesz(X, Psi_in_X, p, 0);
     return Gamman;
 
@@ -354,7 +356,8 @@ arma::vec sph_stat_Pycke_Psi(arma::mat Psi, arma::uword n, arma::uword p) {
 
     Psi.replace(arma::datum::nan, 0);
     Psi.replace(-arma::datum::inf, 0);
-    Rcpp::warning("NaNs in Pycke statistic's sum ignored: p-value computation may be misleading. Remove repeated data?");
+    Rcpp::warning("NaNs in Pycke statistic's sum ignored: p-value computation "
+                  "may be misleading. Remove repeated data?");
 
   }
 
@@ -504,7 +507,8 @@ arma::vec sph_stat_Riesz_Psi(arma::mat Psi, arma::uword n, double s) {
     if (!Psi.is_finite()) {
 
       Psi.elem(find_nonfinite(Psi)).zeros();
-      Rcpp::warning("Infs in Riesz statistic's sum ignored: p-value computation may be misleading. Remove repeated data?");
+      Rcpp::warning("Infs in Riesz statistic's sum ignored: p-value "
+                    "computation may be misleading. Remove repeated data?");
 
     }
 
@@ -526,7 +530,8 @@ arma::vec sph_stat_Riesz_Psi(arma::mat Psi, arma::uword n, double s) {
     if (!Psi.is_finite()) {
 
       Psi.elem(find_nonfinite(Psi)).zeros();
-      Rcpp::warning("Infs in Riesz statistic's sum ignored: p-value computation may be misleading. Remove repeated data?");
+      Rcpp::warning("Infs in Riesz statistic's sum ignored: p-value "
+                    "computation may be misleading. Remove repeated data?");
 
     }
 
@@ -962,7 +967,8 @@ arma::vec sph_stat_PAD_Psi(arma::mat Psi, arma::uword n, arma::uword p,
     if (Psi.has_nan()) {
 
       Psi.replace(arma::datum::nan, 0);
-      Rcpp::warning("NaNs in PAD statistic's sum ignored: p-value computation may be misleading. Remove repeated data?");
+      Rcpp::warning("NaNs in PAD statistic's sum ignored: p-value computation "
+                    "may be misleading. Remove repeated data?");
 
     }
 
@@ -984,7 +990,8 @@ arma::vec sph_stat_PAD_Psi(arma::mat Psi, arma::uword n, arma::uword p,
 
       // Sum
       int_interp.reshape(n_rows_Psi, n_cols_Psi);
-      PADn = -log_two * n * (n - 1) + 2 * inv_M_PI * arma::sum(int_interp, 0).t();
+      PADn = -log_two * n * (n - 1) +
+        2 * inv_M_PI * arma::sum(int_interp, 0).t();
 
     } else if (p == 4) {
 
@@ -1257,7 +1264,8 @@ arma::vec sph_stat_Stereo_Psi(arma::mat Psi, double a = 0) {
 
     Psi.replace(arma::datum::nan, 0);
     Psi.replace(arma::datum::inf, 0);
-    Rcpp::warning("NaNs in Stereo statistic's sum ignored: p-value computation may be misleading. Remove repeated data?");
+    Rcpp::warning("NaNs in Stereo statistic's sum ignored: p-value "
+                  "computation may be misleading. Remove repeated data?");
 
   }
 

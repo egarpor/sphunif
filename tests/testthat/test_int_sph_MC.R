@@ -49,6 +49,18 @@ test_that("Integration of cubic", {
 
 })
 
+test_that("Normalization is exact when chunks does not divide M", {
+
+  skip_on_cran()
+  for (chunks in c(3, 7, 20)) {
+    expect_equal(int_sph_MC(f = one, p = 3, M = 100, chunks = chunks),
+                 rotasym::w_p(p = 3))
+    expect_equal(int_sph_MC(f = one, p = 4, M = 10, chunks = chunks),
+                 rotasym::w_p(p = 4))
+  }
+
+})
+
 test_that("Optional argument to f", {
 
   skip_on_cran()
@@ -90,6 +102,10 @@ test_that("Same results with cores = 1 and cores = 2", {
                           chunks = 5),
                int_sph_MC(f = cubic, p = 3, M = 10, cores = 2, seeds = seeds,
                           chunks = 5))
+  expect_equal(int_sph_MC(f = quad, p = 4, M = 1e3, cores = 1, chunks = 5,
+                          seeds = seeds),
+               int_sph_MC(f = quad, p = 4, M = 1e3, cores = 2, chunks = 5,
+                          seeds = seeds))
 
 })
 

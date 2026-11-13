@@ -6,16 +6,18 @@ citHeader("To cite sphunif in publications use:")
 
 bibentry(
   bibtype      = "Manual",
-  title        = "{sphunif}: Uniformity Tests on the Circle, Sphere, and Hypersphere",
+  title        = paste("{sphunif}: Uniformity Tests on the Circle, Sphere,",
+                       "and Hypersphere"),
   author       = c(person(given = "Eduardo", family = "García-Portugués"),
                    person(given = "Thomas", family = "Verdebout")),
   year         = year,
   note         = note,
   url          = "https://CRAN.R-project.org/package=sphunif",
+  doi          = "10.32614/CRAN.package.sphunif",
   textVersion  =
   paste(paste0("García-Portugués, E. and Verdebout, T. (", year, ")."),
         "sphunif: Uniformity Tests on the Circle, Sphere, and Hypersphere.",
-        paste0(note, "."), "https://CRAN.R-project.org/package=sphunif")
+        paste0(note, "."), "https://doi.org/10.32614/CRAN.package.sphunif")
 )
 
 bibentry(
@@ -28,9 +30,9 @@ bibentry(
   volume       = "",
   number       = "",
   pages        = "",
-  url          = "https://arxiv.org/abs/1804.00286",
+  doi          = "10.48550/arXiv.1804.00286",
   textVersion  =
   paste("García-Portugués, E. and Verdebout, T. (2018).",
         "An overview of uniformity tests on the hypersphere.",
-        "arXiv:1804.00286. https://arxiv.org/abs/1804.00286")
+        "arXiv:1804.00286. https://doi.org/10.48550/arXiv.1804.00286")
 )

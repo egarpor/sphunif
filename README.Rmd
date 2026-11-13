@@ -11,8 +11,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-sphunif
-=======
+# sphunif <img src="man/figures/logo.png" align="right" height="175" alt="sphunif logo"/>
 
 ```{r, badges, echo = FALSE, results = 'asis'}
 cat(
@@ -22,12 +21,11 @@ cat(
   badger::badge_github_actions(action = "test-coverage"),
   badger::badge_codecov(),
   badger::badge_cran_release(color = "green"),
+  badger::badge_doi(doi = "10.32614/CRAN.package.sphunif", color = "blue"),
   badger::badge_cran_download(pkg = NULL, type = "grand-total"),
   badger::badge_cran_download(pkg = NULL, type = "last-month")
 )
 ```
-
-<!-- <img src="" alt="sphunif hexlogo" align="right" width="200" style="padding: 0 15px; float: right;"/> -->
 
 ## Overview
 
@@ -35,17 +33,21 @@ Implementation of more than 35 tests of uniformity on the circle, sphere, and hy
 
 ## Installation
 
-Get the latest version from GitHub:
-
-```{r, install-devtools, eval = FALSE}
-# Install the package and the vignettes
-library(devtools)
-install_github("egarpor/sphunif", build_vignettes = TRUE)
-
-# Load package
+```{r, install-CRAN, eval = FALSE}
+# Install it from CRAN
+install.packages("sphunif")
 library(sphunif)
+```
 
-# See main vignette
+```{r, install-GitHub, eval = FALSE}
+# Alternatively, from GitHub
+library(pak)
+pak("egarpor/sphunif")
+library(sphunif)
+```
+
+```{r, install-vignette, eval = FALSE}
+# See the main vignette
 vignette("sphunif")
 ```
 
@@ -183,11 +185,11 @@ The script [data-application-sobolev.R](https://github.com/egarpor/sphunif/blob/
 
 ### *High-dimensional Sobolev tests on hyperspheres*
 
-The scripts [simulations-sobolev-hd.R](https://github.com/egarpor/sphunif/blob/master/simulations/simulations-sobolev-hd.R) and [experiments-sobolev-hd.R](https://github.com/egarpor/sphunif/blob/master/simulations/experiments-sobolev-hd.R) respectively contain the simulations and numerical experiments in Ebner, García-Portugués, and Verdebout (2025). The script [data-application-sobolev-hd.R](https://github.com/egarpor/sphunif/blob/master/applications/data-application-sobolev-hd.R) reproduces the data application regarding the testing of Gaussianity of the CMB field.
+The scripts [simulations-sobolev-hd.R](https://github.com/egarpor/sphunif/blob/master/simulations/simulations-sobolev-hd.R) and [experiments-sobolev-hd.R](https://github.com/egarpor/sphunif/blob/master/simulations/experiments-sobolev-hd.R) respectively contain the simulations and numerical experiments in Ebner, García-Portugués, and Verdebout (2026). The script [data-application-sobolev-hd.R](https://github.com/egarpor/sphunif/blob/master/applications/data-application-sobolev-hd.R) reproduces the data application regarding the testing of Gaussianity of the CMB field.
 
 ## References
 
-Ebner, B., García-Portugués, E., and Verdebout, T. (2025). High-dimensional Sobolev tests on hyperspheres. *arXiv:2501.10898*. [doi:10.48550/arXiv.2501.10898](https://doi.org/10.48550/arXiv.2501.10898).
+Ebner, B., García-Portugués, E., and Verdebout, T. (2026). High-dimensional Sobolev tests on hyperspheres. *Bernoulli*, to appear. [doi:10.3150/26-BEJ2038](https://doi.org/10.3150/26-BEJ2038).
 
 Fernández-de-Marcos, A. and García-Portugués, E. (2024). A stereographic
 test of spherical uniformity. *Statistics and Probability Letters*, 215:110218.

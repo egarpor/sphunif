@@ -5,9 +5,9 @@
 #'
 #' @description Approximate computation of the null distributions of several
 #' statistics for assessing uniformity on the (hyper)sphere
-#' \eqn{S^{p-1}:=\{{\bf x}\in R^p:||{\bf x}||=1\}}{S^{p-1}:=
-#' \{x\in R^p:||x||=1\}}, \eqn{p\ge 2}. The approximation is done either by
-#' means of the asymptotic distribution or by Monte Carlo.
+#' \eqn{\mathbb{S}^{p-1}:=\{\boldsymbol{x}\in
+#' \mathbb{R}^p:\|\boldsymbol{x}\|=1\}}, \eqn{p\ge 2}. The approximation is done
+#' either by means of the asymptotic distribution or by Monte Carlo.
 #'
 #' @param x evaluation points for the null distribution(s). Either a vector of
 #' size \code{nx}, if the evaluation points are common for the tests in
@@ -18,8 +18,8 @@
 #' @param n sample size employed for computing the statistic.
 #' @param approx type of approximation to the null distribution, either
 #' \code{"asymp"} (default) for employing the asymptotic null distribution, if
-#' available, or \code{"MC"}, for employing the Monte Carlo approximation of
-#' the exact null distribution.
+#' available, or \code{"MC"}, for employing the Monte Carlo approximation of the
+#' exact null distribution.
 #' @param M number of Monte Carlo replications for approximating the null
 #' distribution when \code{approx = "MC"}. Also, number of Monte Carlo samples
 #' for approximating the asymptotic distributions based on weighted sums of chi
@@ -28,7 +28,8 @@
 #' names containing the character vector \code{type}, that results from
 #' extracting \code{$stats_MC} from a call to \code{\link{unif_stat_MC}}. If
 #' provided, the computation of Monte Carlo statistics when \code{approx = "MC"}
-#' is skipped. \code{stats_MC} is checked internally to see if it is sorted.
+#' is skipped. The columns of \code{stats_MC} are sorted internally, and their
+#' \code{NA}s, if any, are discarded columnwise.
 #' Internally computed if \code{NULL} (default).
 #' @inheritParams unif_stat
 #' @inheritParams cir_stat
@@ -43,8 +44,8 @@
 #' asymptotic p-value of a Sobolev test. Defaults to \code{1e4}.
 #' @inheritParams Sobolev method
 #' @param ... if \code{approx = "MC"}, optional performance parameters to be
-#' passed to \cr\code{\link{unif_stat_MC}}: \code{chunks}, \code{cores},
-#' and \code{seed}.
+#' passed to \cr\code{\link{unif_stat_MC}}: \code{chunks}, \code{cores}, and
+#' \code{seed}.
 #' @return A data frame of size \code{c(nx, length(type))}, with column names
 #' given by \code{type}, that contains the values of the null distributions of
 #' the statistics evaluated at \code{x}.
@@ -63,7 +64,7 @@
 #' Descriptions and references on most of the asymptotic distributions
 #' are available in García-Portugués and Verdebout (2018).
 #' @references
-#' García-Portugués, E. and Verdebout, T. (2018) An overview of uniformity
+#' García-Portugués, E. and Verdebout, T. (2018). An overview of uniformity
 #' tests on the hypersphere. \emph{arXiv:1804.00286}.
 #' \doi{10.48550/arXiv.1804.00286}
 #' @examples
@@ -74,7 +75,7 @@
 #' unif_stat_distr(x = x, type = "Kuiper", p = 2, n = 10)
 #' unif_stat_distr(x = x, type = c("Ajne", "Kuiper"), p = 2, n = 10)
 #' unif_stat_distr(x = x, type = c("Ajne", "Kuiper"), p = 2, n = 10, K_Ajne = 5)
-#'\donttest{
+#' \donttest{
 #' # All circular statistics
 #' unif_stat_distr(x = x, type = avail_cir_tests, p = 2, n = 10, K_max = 1e3)
 #' }
@@ -83,7 +84,7 @@
 #'                 p = 3, n = 10)
 #' unif_stat_distr(x = cbind(x, x + 1), type = c("Rayleigh", "Bingham"),
 #'                 p = 3, n = 10, M = 100)
-#'\donttest{
+#' \donttest{
 #' # All spherical statistics
 #' unif_stat_distr(x = x, type = avail_sph_tests, p = 3, n = 10, K_max = 1e3)
 #'
@@ -206,7 +207,7 @@ unif_stat_distr <- function(x, type, p, n, approx = "asymp", M = 1e4,
   } else if (is.numeric(type)) {
 
     type <- unique(type)
-    if (type > length(avail_stats)) {
+    if (any(type > length(avail_stats) | type < 1)) {
 
       stop("type must be a numeric vector with values between 1 and ",
            length(avail_stats), ".")
@@ -419,33 +420,37 @@ unif_stat_distr <- function(x, type, p, n, approx = "asymp", M = 1e4,
 
       }
 
-      # Sort for faster comparisons
-      if (any(apply(stats_MC, 2, is.unsorted))) {
-
-        stats_MC <- as.data.frame(sort_each_col(as.matrix(stats_MC)))
-        names(stats_MC) <- names_stats_MC
-
-      }
-
       # Match columns of stats_MC with stats_type
-      stats_MC <- stats_MC[, pmatch(x = stats_type_vec, table = names_stats_MC),
+      stats_MC <- stats_MC[, match(x = stats_type_vec, table = names_stats_MC),
                            drop = FALSE]
 
     }
 
+    # Discard NAs and sort the columns increasingly, unless already sorted, as
+    # ecdf_bin(data_sorted = TRUE) assumes sorted and NA-free columns.
+    stats_MC <- lapply(stats_MC, function(x) {
+      x <- x[!is.na(x)]
+      if (is.unsorted(x)) sort(x) else x
+    })
+
     # Is it required to sort x?
     if (any(apply(x, 2, is.unsorted))) {
 
-      # Indexes for sorting and then unsorting
-      ind_1 <- sort_index_each_col(x)
+      # Indexes for sorting and then unsorting (x columns are ordered as
+      # stats_type_vec, so column j of ind_1/ind_2 matches stats_type_vec[j]).
+      # sort_index_each_col() needs a numeric matrix, but x is a data frame.
+      ind_1 <- sort_index_each_col(as.matrix(x))
       ind_2 <- sort_index_each_col(ind_1)
 
-      # Approximate distributions
-      distrs <- sapply(stats_type_vec, function(distr) {
-        ecdf_bin(data = stats_MC[[distr]], sorted_x = x[[distr]][ind_1],
-                 data_sorted = TRUE, efic = TRUE, divide_n = TRUE)
+      # Approximate distributions on sorted x, then restore the original order
+      distrs <- sapply(seq_along(stats_type_vec), function(j) {
+        distr <- stats_type_vec[j]
+        cdf <- ecdf_bin(data = stats_MC[[distr]],
+                        sorted_x = x[[distr]][ind_1[, j]],
+                        data_sorted = TRUE, efic = TRUE, divide_n = TRUE)
+        cdf[ind_2[, j]]
       }, simplify = FALSE)
-      distrs <- distrs[ind_2, ]
+      names(distrs) <- stats_type_vec
 
     } else {
 

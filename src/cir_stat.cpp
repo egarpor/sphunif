@@ -91,7 +91,7 @@ arma::vec cir_stat_Kuiper(arma::mat Theta, bool sorted = false,
     // Add Stephens (1970) modification?
     if (Stephens) {
 
-      Vn *= (1 + 0.12 / std::sqrt(n) + 0.21 / n);
+      Vn *= (1 + 0.12 / std::sqrt(n) + 0.11 / n);
 
     }
 
@@ -266,8 +266,9 @@ arma::vec cir_stat_Rao(arma::mat Theta, bool sorted = false,
   }
 
   // Statistic for each column
-  return std::sqrt(n) * (0.5 * arma::sum(arma::abs(Theta - two_M_PI / n), 0).t() -
-                   two_M_PI / arma::datum::e);
+  return std::sqrt(n) *
+    (0.5 * arma::sum(arma::abs(Theta - two_M_PI / n), 0).t() -
+     two_M_PI / arma::datum::e);
 
 }
 

@@ -15,9 +15,9 @@ Gauss_Legen_weights(a = -1, b = 1, N = 40L)
 \eqn{(-1, 1)}.}
 
 \item{N}{number of points used in the Gauss--Legendre quadrature. The
-following choices are supported: \code{5}, \code{10}, \code{20},
-\code{40}, \code{80}, \code{160}, \code{320}, \code{640}, \code{1280},
-\code{2560}, and \code{5120}. Defaults to \code{40}.}
+following choices are supported: \code{5}, \code{10}, \code{20}, \code{40},
+\code{80}, \code{160}, \code{320}, \code{640}, \code{1280}, \code{2560}, and
+\code{5120}. Defaults to \code{40}.}
 }
 \value{
 A matrix of size \code{c(N, 1)} with the nodes \eqn{x_k}
@@ -26,10 +26,8 @@ A matrix of size \code{c(N, 1)} with the nodes \eqn{x_k}
 }
 \description{
 Convenience for computing the nodes \eqn{x_k} and weights
-\eqn{w_k} of the \emph{Gauss--Legendre} quadrature formula
-in \eqn{(a, b)}:
-\deqn{\int_a^b f(x) w(x)\,\mathrm{d}x\approx\sum_{k=1}^N w_k f(x_k).}{
-\int_a^b f(x) dx\approx\sum_{k=1}^N w_k f(x_k)}.
+\eqn{w_k} of the \emph{Gauss--Legendre} quadrature formula in \eqn{(a, b)}:
+\deqn{\int_a^b f(x) w(x)\,\mathrm{d}x\approx\sum_{k=1}^N w_k f(x_k).}.
 }
 \details{
 For \eqn{C^\infty} functions, Gauss--Legendre quadrature
@@ -84,12 +82,11 @@ w_k <- drop(Gauss_Legen_weights(a = 0, b = pi, N = 80))
 sum(w_k * psi(th_k) * C_k(th_k) * w(th_k))
 }
 \references{
-\emph{NIST Digital Library of Mathematical Functions}. Release
-1.0.20 of 2018-09-15. F. W. J. Olver, A. B. Olde Daalhuis, D. W. Lozier,
-B. I. Schneider, R. F. Boisvert, C. W. Clark, B. R. Miller,
-and B. V. Saunders, eds. \url{https://dlmf.nist.gov/}
+Olver, F. W. J., Olde Daalhuis, A. B., Lozier, D. W., Schneider, B. I.,
+Boisvert, R. F., Clark, C. W., Miller, B. R., and Saunders, B. V. (Eds.)
+(2018). \emph{NIST Digital Library of Mathematical Functions}. Release
+1.0.20 of 2018-09-15. \url{https://dlmf.nist.gov/}
 
-Smyth, G. K. (1998). Numerical integration. In: \emph{Encyclopedia of
-Biostatistics}, P. Armitage and T. Colton (eds.), Wiley, London,
-pp. 3088-3095.
+Smyth, G. K. (1998). Numerical integration. In Armitage, P. and Colton, T.
+(Eds.), \emph{Encyclopedia of Biostatistics}, pp. 3088--3095. Wiley, London.
 }

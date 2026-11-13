@@ -8,9 +8,9 @@
 g_i_k(x, i = 1, k = 1, m = NULL, show_m = FALSE)
 }
 \arguments{
-\item{x}{locations in \eqn{S^{p-1}} to evaluate \eqn{g_{i,k}}. Either a
-matrix of size \code{c(nx, p)} or a vector of size \code{p}. Normalized
-internally if required (with a \code{warning} message).}
+\item{x}{locations in \eqn{\mathbb{S}^{p-1}} to evaluate \eqn{g_{i,k}}.
+Either a matrix of size \code{c(nx, p)} or a vector of size \code{p}.
+Normalized internally if required (with a \code{warning} message).}
 
 \item{i, k}{alternative indexing to refer to the \code{i}-th (hyper)spherical
 harmonic of order \code{k}. \code{i} is a positive integer smaller than
@@ -28,13 +28,12 @@ A vector of size \code{nrow(x)}.
 }
 \description{
 Computation of a certain explicit representation of
-(hyper)spherical harmonics on
-\eqn{S^{p-1}:=\{{\bf x}\in R^p:||{\bf x}||=1\}}{
-S^{p-1}:=\{x\in R^p:||x||=1\}}, \eqn{p\ge 2}. Details are available in
-García-Portugués et al. (2025).
+(hyper)spherical harmonics on \eqn{\mathbb{S}^{p-1}:=\{\boldsymbol{x}\in
+\mathbb{R}^p:\|\boldsymbol{x}\|=1\}}, \eqn{p\ge 2}. Details are available in
+García-Portugués et al. (2026).
 }
 \details{
-The implementation uses Proposition 3.1 in García-Portugués et al. (2025),
+The implementation uses Proposition 3.1 in García-Portugués et al. (2026),
 which adapts Theorem 1.5.1 in Dai and Xu (2013) with the correction of
 typos in the normalizing constant \eqn{h_\alpha} and in the definition of
 the function \eqn{g_\alpha} of the latter theorem.
@@ -61,8 +60,8 @@ par(old_par)
 Dai, F. and Xu, Y. (2013). \emph{Approximation Theory and Harmonic Analysis
 on Spheres and Balls}. Springer, New York. \doi{10.1007/978-1-4614-6660-4}
 
-García-Portugués, E., Paindaveine, D., and Verdebout, T. (2025). On a class
+García-Portugués, E., Paindaveine, D., and Verdebout, T. (2026). On a class
 of Sobolev tests for symmetry, their detection thresholds, and asymptotic
-powers. \emph{Journal of the American Statistical Association}.
-\doi{10.1080/01621459.2025.2566414}
+powers. \emph{Journal of the American Statistical Association},
+121(554):1460--1472. \doi{10.1080/01621459.2025.2566414}
 }

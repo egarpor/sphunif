@@ -3,12 +3,13 @@
 #' @title Circular and (hyper)spherical uniformity tests
 #'
 #' @description Implementation of several uniformity tests on the (hyper)sphere
-#' \eqn{S^{p-1}:=\{{\bf x}\in R^p:||{\bf x}||=1\}}{
-#' S^{p-1}:=\{x\in R^p:||x||=1\}}, \eqn{p\ge 2}, with calibration either in
-#' terms of their asymptotic/exact distributions, if available, or Monte Carlo.
+#' \eqn{\mathbb{S}^{p-1}:=\{\boldsymbol{x}\in
+#' \mathbb{R}^p:\|\boldsymbol{x}\|=1\}}, \eqn{p\ge 2}, with calibration either
+#' in terms of their asymptotic/exact distributions, if available, or Monte
+#' Carlo.
 #'
 #' \code{unif_test} receives a sample of directions
-#' \eqn{{\bf X}_1,\ldots,{\bf X}_n\in S^{p-1}}{X_1,\ldots,X_n\in S^{p-1}} in
+#' \eqn{\boldsymbol{X}_1,\ldots,\boldsymbol{X}_n\in \mathbb{S}^{p-1}} in
 #' \emph{Cartesian coordinates}, except for the circular case (\eqn{p=2}) in
 #' which the sample can be represented in terms of \emph{angles}
 #' \eqn{\Theta_1,\ldots,\Theta_n\in [0, 2\pi)}.
@@ -17,13 +18,13 @@
 #' facilitating thus the exploration of a dataset by applying several tests.
 #'
 #' @param data sample to perform the test. A matrix of size \code{c(n, p)}
-#' containing a sample of size \code{n} of directions (in Cartesian
-#' coordinates) on \eqn{S^{p-1}}. Alternatively if \code{p = 2}, a matrix of
-#' size \code{c(n, 1)} containing the \code{n} angles on \eqn{[0, 2\pi)} of the
-#' circular sample on \eqn{S^{1}}. Other objects accepted are an array of size
-#' \code{c(n, p, 1)} with directions (in Cartesian coordinates), or a vector of
-#' size \code{n} or an array of size \code{c(n, 1, 1)} with angular data.
-#' Must not contain \code{NA}'s.
+#' containing a sample of size \code{n} of directions (in Cartesian coordinates)
+#' on \eqn{\mathbb{S}^{p-1}}. Alternatively if \code{p = 2}, a matrix of size
+#' \code{c(n, 1)} containing the \code{n} angles on \eqn{[0, 2\pi)} of the
+#' circular sample on \eqn{\mathbb{S}^{1}}. Other objects accepted are an array
+#' of size \code{c(n, p, 1)} with directions (in Cartesian coordinates), or a
+#' vector of size \code{n} or an array of size \code{c(n, 1, 1)} with angular
+#' data. Must not contain \code{NA}'s.
 #' @param type type of test to be applied. A character vector containing any of
 #' the following types of tests, depending on the dimension \eqn{p}:
 #' \itemize{
@@ -47,9 +48,9 @@
 #' @param crit_val table with critical values for the tests, to be used if
 #' \code{p_value = "crit_val"}. A data frame, with column names containing the
 #' character vector \code{type} and rows corresponding to the significance
-#' levels \code{alpha}, that results from extracting \code{$crit_val_MC} from
-#' a call to \code{\link{unif_stat_MC}}. Internally computed if
-#' \code{NULL} (default).
+#' levels \code{alpha}, that results from extracting \code{$crit_val_MC} from a
+#' call to \code{\link{unif_stat_MC}}. Internally computed if \code{NULL}
+#' (default).
 #' @inheritParams unif_stat
 #' @param ... If \code{p_value = "MC"} or \code{p_value = "crit_val"}, optional
 #' performance parameters to be passed to \code{\link{unif_stat_MC}}:
@@ -83,6 +84,18 @@
 #' When \code{p_value = "asymp"}, tests that do not have an implemented or
 #' known asymptotic are omitted, and a warning is generated.
 #'
+#' When \code{p_value = "MC"}, the \eqn{p}-value is computed as
+#' \eqn{(1 + \#\{T_j^\ast \ge T\}) / (M + 1)}, where \eqn{T} is the observed
+#' statistic and \eqn{T_1^\ast, \ldots, T_M^\ast} are the Monte Carlo
+#' statistics. If \code{stats_MC} is provided, it must contain the statistics in
+#' \code{type} (additional statistics are ignored).
+#'
+#' The \code{reject} entry of the returned \code{htest} object is
+#' not derived from the \eqn{p}-value, but from the comparison
+#' \code{statistic >= crit_val}, with \code{crit_val} the type-7
+#' \eqn{(1 - \alpha)}-quantile of the Monte Carlo statistics. Both rules
+#' may disagree for observed statistics that fall right at the critical value.
+#'
 #' When \code{p_value = "MC"}, it is possible to have a progress bar indicating
 #' the Monte Carlo simulation progress if \code{unif_test} is wrapped with
 #' \code{\link[progressr:with_progress]{progressr::with_progress}} or if
@@ -105,7 +118,7 @@
 #' Descriptions and references for most of the tests are available
 #' in García-Portugués and Verdebout (2018).
 #' @references
-#' García-Portugués, E. and Verdebout, T. (2018) An overview of uniformity
+#' García-Portugués, E. and Verdebout, T. (2018). An overview of uniformity
 #' tests on the hypersphere. \emph{arXiv:1804.00286}.
 #' \doi{10.48550/arXiv.1804.00286}
 #' @examples
@@ -318,7 +331,7 @@ unif_test <- function(data, type = "all", p_value = "asymp",
   } else if (is.numeric(type)) {
 
     type <- unique(type)
-    if (type > length(avail_stats)) {
+    if (any(type > length(avail_stats) | type < 1)) {
 
       stop("type must be a numeric vector with values between 1 and ",
            length(avail_stats), ".")
@@ -427,13 +440,13 @@ unif_test <- function(data, type = "all", p_value = "asymp",
       }
 
       # Match columns of crit_val with stats_type_vec
-      crit_val <- crit_val[, pmatch(x = stats_type_vec, table = names_crit_val),
+      crit_val <- crit_val[, match(x = stats_type_vec, table = names_crit_val),
                            drop = FALSE]
 
     }
 
     # Rejection?
-    reject <- rbind(apply(crit_val, 1, function(x) x > stat))
+    reject <- rbind(apply(crit_val, 1, function(x) stat >= x))
 
     # p-values
     p_val <- matrix(NA, nrow = 1, ncol = n_stats)
@@ -456,16 +469,43 @@ unif_test <- function(data, type = "all", p_value = "asymp",
                                Stein_cf = Stein_cf, Stereo_a = Stereo_a,
                                ...)$stats_MC
 
+    } else {
+
+      # Check if there is any missing statistic in stats_MC
+      names_stats_MC <- names(stats_MC)
+      missing_stats_MC <- !(stats_type_vec %in% names_stats_MC)
+      if (any(missing_stats_MC)) {
+
+        stop(paste0("Missing statistics in stats_MC: \"",
+                    paste(stats_type_vec[missing_stats_MC],
+                          collapse = "\", \""), "\"."))
+
+      }
+
+      # Match columns of stats_MC with stats_type_vec
+      stats_MC <- stats_MC[, match(x = stats_type_vec, table = names_stats_MC),
+                           drop = FALSE]
+
     }
 
-    # p-values
-    p_val <- 1 - as.data.frame(sapply(stats_type_vec, function(distr) {
-      ecdf_bin(data = stats_MC[[distr]], sorted_x = stat[[distr]],
-               data_sorted = TRUE, efic = TRUE, divide_n = TRUE)
+    # Discard NAs and sort the columns increasingly, unless already sorted, as
+    # the p-values and critical values below assume sorted and NA-free columns.
+    stats_MC <- lapply(stats_MC, function(x) {
+      x <- x[!is.na(x)]
+      if (is.unsorted(x)) sort(x) else x
+    })
+
+    # p-values with the (1 + #{T_j >= T}) / (M + 1) correction. The number of
+    # Monte Carlo replications is taken columnwise, as the discarded NAs may
+    # differ across columns.
+    p_val <- as.data.frame(sapply(stats_type_vec, function(distr) {
+      (1 + sum(stats_MC[[distr]] >= drop(stat[[distr]]))) /
+        (length(stats_MC[[distr]]) + 1)
     }, simplify = FALSE))
 
-    # Critical values
-    crit_val <- apply(stats_MC, 2, quantile, probs = 1 - alpha, na.rm = TRUE)
+    # Critical values. The columns of stats_MC are sorted increasingly and free
+    # of NAs, so the quantile_sorted() is applicable.
+    crit_val <- rbind(sapply(stats_MC, quantile_sorted, probs = 1 - alpha))
     rownames(crit_val) <- alpha
 
     # Rejection?

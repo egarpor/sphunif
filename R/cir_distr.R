@@ -7,27 +7,28 @@
 #'
 #' @param x a vector of size \code{nx} or a matrix of size \code{c(nx, 1)}.
 #' @inheritParams Sobolev
-#' @param thre error threshold for the tail probability given by the
-#' the first terms of the truncated series of a Sobolev test. Defaults to
-#' \code{0} (no further truncation).
-#' @param K_Kolmogorov,K_Kuiper,K_Watson,K_Watson_1976,K_Ajne integer giving
-#' the truncation of the series present in the null asymptotic distributions.
-#' For the Kolmogorov-Smirnov-related series defaults to \code{25}; for the
-#' others series defaults to a smaller number.
+#' @param thre error threshold for the tail probability given by the the first
+#' terms of the truncated series of a Sobolev test. Defaults to \code{0} (no
+#' further truncation).
+#' @param K_Kolmogorov,K_Kuiper,K_Watson,K_Watson_1976,K_Ajne integer giving the
+#' truncation of the series present in the null asymptotic distributions. For
+#' the Kolmogorov-Smirnov-related series defaults to \code{25}; for the others
+#' series defaults to a smaller number.
 #' @inheritParams unif_stat_distr
 #' @inheritParams cir_stat
 #' @param alternating use the alternating series expansion for the distribution
 #' of the Kolmogorov-Smirnov statistic? Defaults to \code{TRUE}.
-#' @param second_term use the second-order series expansion for the
-#' distribution of the Kuiper statistic? Defaults to \code{TRUE}.
+#' @param second_term use the second-order series expansion for the distribution
+#' of the Kuiper statistic? Ignored if \code{Stephens = TRUE}. Defaults to
+#' \code{TRUE}.
 #' @param N number of points used in the
 #' \link[=Gauss_Legen_nodes]{Gauss-Legendre quadrature}. Defaults to \code{40}.
 #' @param exact use the exact distribution for the Hodges-Ajne statistic?
 #' Defaults to \code{TRUE}.
 #' @param asymp_std compute the distribution associated to the normalized
 #' Hodges-Ajne statistic? Defaults to \code{FALSE}.
-#' @param max_gap compute the distribution associated to the maximum gap for
-#' the range statistic? Defaults to \code{TRUE}.
+#' @param max_gap compute the distribution associated to the maximum gap for the
+#' range statistic? Defaults to \code{TRUE}.
 #' @param abs_val compute the distribution associated to the absolute value of
 #' the Darling's log gaps statistic? Defaults to \code{TRUE}.
 #' @inheritParams sph_stat_distr
@@ -36,9 +37,19 @@
 #' \code{\link{d_Sobolev}} (such as \code{x_tail}).
 #' @return A matrix of size \code{c(nx, 1)} with the evaluation of the
 #' distribution or density function at \code{x}.
-#' @references García-Portugués, E. and Verdebout, T. (2018) An overview of
-#' uniformity tests on the hypersphere. \emph{arXiv:1804.00286}.
+#' @references
+#' Fernández-de-Marcos, A. and García-Portugués, E. (2023). Data-driven
+#' stabilizations of goodness-of-fit tests. \emph{Computational Statistics &
+#' Data Analysis}, 179:107653. \doi{10.1016/j.csda.2022.107653}
+#'
+#' García-Portugués, E. and Verdebout, T. (2018). An overview of uniformity
+#' tests on the hypersphere. \emph{arXiv:1804.00286}.
 #' \doi{10.48550/arXiv.1804.00286}
+#'
+#' Stephens, M. A. (1970). Use of the Kolmogorov--Smirnov, Cramér--von Mises and
+#' related statistics without extensive tables. \emph{Journal of the Royal
+#' Statistical Society, Series B (Methodological)}, 32(1):115--122.
+#' \doi{10.1111/j.2517-6161.1970.tb00821.x}
 #' @details
 #' Descriptions and references for most of the tests are available
 #' in García-Portugués and Verdebout (2018).
@@ -461,7 +472,7 @@ p_cir_stat_Softmax <- function(x, kappa = 1, K_max = 1e3, thre = 0,
                                method = "I", ...) {
 
   # psi_tilde_0 is the shift from U-stat to V-stat
-  b_0 <- besselI(x = kappa, nu = 0, expon.scaled = TRUE)
+  b_0 <- exp(DirStats::log_besselI_scaled(nu = 0, x = kappa, spline = FALSE))
   psi_tilde_0 <- 1 - b_0
   cbind(p_Sobolev(x = x + psi_tilde_0, p = 2, type = "Softmax",
                   Softmax_kappa = kappa, K_max = K_max, thre = thre,
@@ -476,7 +487,7 @@ d_cir_stat_Softmax <- function(x, kappa = 1, K_max = 1e3, thre = 0,
                                method = "I", ...) {
 
   # psi_tilde_0 is the shift from U-stat to V-stat
-  b_0 <- besselI(x = kappa, nu = 0, expon.scaled = TRUE)
+  b_0 <- exp(DirStats::log_besselI_scaled(nu = 0, x = kappa, spline = FALSE))
   psi_tilde_0 <- 1 - b_0
   cbind(d_Sobolev(x = x + psi_tilde_0, p = 2, type = "Softmax",
                   Softmax_kappa = kappa, K_max = K_max, thre = thre,

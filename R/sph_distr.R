@@ -2,8 +2,8 @@
 
 #' @title Asymptotic distributions for spherical uniformity statistics
 #'
-#' @description Computation of the asymptotic null distributions of
-#' spherical uniformity statistics.
+#' @description Computation of the asymptotic null distributions of spherical
+#' uniformity statistics.
 #'
 #' @inheritParams cir_stat_distr
 #' @inheritParams Sobolev
@@ -15,8 +15,8 @@
 #' @param regime type of asymptotic regime for the CJ12 test, either \code{1}
 #' (sub-exponential regime), \code{2} (exponential), or \code{3}
 #' (super-exponential; default).
-#' @param beta \eqn{\beta} parameter in the exponential regime of the CJ12
-#' test, a non-negative real. Defaults to \code{0}.
+#' @param beta \eqn{\beta} parameter in the exponential regime of the CJ12 test,
+#' a non-negative real. Defaults to \code{0}.
 #' @inheritParams cir_stat
 #' @inheritParams unif_stat
 #' @param ... further parameters passed to \code{\link{p_Sobolev}} or
@@ -444,11 +444,13 @@ p_sph_stat_Softmax <- function(x, p, kappa = 1, K_max = 1e3, thre = 0,
 
   # psi_tilde_0 is the shift from U-stat to V-stat
   b_0 <- exp(switch((p > 2) + 1,
-                    log(besselI(x = kappa, nu = 0, expon.scaled = TRUE)),
+                    DirStats::log_besselI_scaled(nu = 0, x = kappa,
+                                                 spline = FALSE),
                     (0.5 * p - 1) * (log(2) - log(kappa)) +
                       lgamma(0.5 * p - 1) + log(0.5 * p - 1) +
-                      log(besselI(x = kappa, nu = 0.5 * p - 1,
-                                  expon.scaled = TRUE))))
+                      DirStats::log_besselI_scaled(nu = 0.5 * p - 1,
+                                                   x = kappa,
+                                                   spline = FALSE)))
   psi_tilde_0 <- 1 - b_0
   cbind(p_Sobolev(x = x + psi_tilde_0, p = p, type = "Softmax",
                   Softmax_kappa = kappa, K_max = K_max, thre = thre,
@@ -464,11 +466,13 @@ d_sph_stat_Softmax <- function(x, p, kappa = 1, K_max = 1e3, thre = 0,
 
   # psi_tilde_0 is the shift from U-stat to V-stat
   b_0 <- exp(switch((p > 2) + 1,
-                    log(besselI(x = kappa, nu = 0, expon.scaled = TRUE)),
+                    DirStats::log_besselI_scaled(nu = 0, x = kappa,
+                                                 spline = FALSE),
                     (0.5 * p - 1) * (log(2) - log(kappa)) +
                       lgamma(0.5 * p - 1) + log(0.5 * p - 1) +
-                      log(besselI(x = kappa, nu = 0.5 * p - 1,
-                                  expon.scaled = TRUE))))
+                      DirStats::log_besselI_scaled(nu = 0.5 * p - 1,
+                                                   x = kappa,
+                                                   spline = FALSE)))
   psi_tilde_0 <- 1 - b_0
   cbind(d_Sobolev(x = x + psi_tilde_0, p = p, type = "Softmax",
                   Softmax_kappa = kappa, K_max = K_max, thre = thre,

@@ -442,13 +442,16 @@ d_sph_stat_Sobolev <- function(x, p, vk2 = c(0, 0, 1), method = "I", ...) {
 p_sph_stat_Softmax <- function(x, p, kappa = 1, K_max = 1e3, thre = 0,
                                method = "I", ...) {
 
-  # psi_tilde_0 is the shift from U-stat to V-stat
+  # psi_tilde_0 is the shift from U-stat to V-stat, with an exact b_0
+  # (spline = FALSE), as any error in it propagates to the shift.
   b_0 <- exp(switch((p > 2) + 1,
-                    log(besselI(x = kappa, nu = 0, expon.scaled = TRUE)),
+                    DirStats::log_besselI_scaled(nu = 0, x = kappa,
+                                                 spline = FALSE),
                     (0.5 * p - 1) * (log(2) - log(kappa)) +
                       lgamma(0.5 * p - 1) + log(0.5 * p - 1) +
-                      log(besselI(x = kappa, nu = 0.5 * p - 1,
-                                  expon.scaled = TRUE))))
+                      DirStats::log_besselI_scaled(nu = 0.5 * p - 1,
+                                                   x = kappa,
+                                                   spline = FALSE)))
   psi_tilde_0 <- 1 - b_0
   cbind(p_Sobolev(x = x + psi_tilde_0, p = p, type = "Softmax",
                   Softmax_kappa = kappa, K_max = K_max, thre = thre,
@@ -462,13 +465,16 @@ p_sph_stat_Softmax <- function(x, p, kappa = 1, K_max = 1e3, thre = 0,
 d_sph_stat_Softmax <- function(x, p, kappa = 1, K_max = 1e3, thre = 0,
                                method = "I", ...) {
 
-  # psi_tilde_0 is the shift from U-stat to V-stat
+  # psi_tilde_0 is the shift from U-stat to V-stat, with an exact b_0
+  # (spline = FALSE), as any error in it propagates to the shift.
   b_0 <- exp(switch((p > 2) + 1,
-                    log(besselI(x = kappa, nu = 0, expon.scaled = TRUE)),
+                    DirStats::log_besselI_scaled(nu = 0, x = kappa,
+                                                 spline = FALSE),
                     (0.5 * p - 1) * (log(2) - log(kappa)) +
                       lgamma(0.5 * p - 1) + log(0.5 * p - 1) +
-                      log(besselI(x = kappa, nu = 0.5 * p - 1,
-                                  expon.scaled = TRUE))))
+                      DirStats::log_besselI_scaled(nu = 0.5 * p - 1,
+                                                   x = kappa,
+                                                   spline = FALSE)))
   psi_tilde_0 <- 1 - b_0
   cbind(d_Sobolev(x = x + psi_tilde_0, p = p, type = "Softmax",
                   Softmax_kappa = kappa, K_max = K_max, thre = thre,

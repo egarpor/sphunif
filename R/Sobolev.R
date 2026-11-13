@@ -491,13 +491,15 @@ weights_dfs_Sobolev <- function(p, K_max = 1e3, thre = 1e-3, type,
       if (p == 2) {
 
         log_vk2 <- log(2 - (k == 0)) +
-          log(besselI(x = Softmax_kappa, nu = k, expon.scaled = TRUE))
+          DirStats::log_besselI_scaled(nu = k, x = Softmax_kappa,
+                                       spline = FALSE)
 
       } else {
 
         log_vk2 <- alpha * log(2 / Softmax_kappa) + lgamma(alpha) +
-          log(k + alpha) + log(besselI(x = Softmax_kappa, nu = k + alpha,
-                                       expon.scaled = TRUE))
+          log(k + alpha) + DirStats::log_besselI_scaled(nu = k + alpha,
+                                                        x = Softmax_kappa,
+                                                        spline = FALSE)
 
       }
 
@@ -516,9 +518,10 @@ weights_dfs_Sobolev <- function(p, K_max = 1e3, thre = 1e-3, type,
       # Sequence of indexes
       k <- 1:K_max
 
-      # Log(IJ)
+      # Log(IJ), where log(I_nu(1)) = log(e^(-1) * I_nu(1)) + 1
       log_IJ <- switch(Stein_cf + 1,
-                       log(besselI(x = 1, nu = (p - 2) / 2 + k)),
+                       DirStats::log_besselI_scaled(nu = (p - 2) / 2 + k,
+                                                    x = 1, spline = FALSE) + 1,
                        log(besselJ(x = 1, nu = (p - 2) / 2 + k)))
 
       # log(b_k)

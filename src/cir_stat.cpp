@@ -266,8 +266,9 @@ arma::vec cir_stat_Rao(arma::mat Theta, bool sorted = false,
   }
 
   // Statistic for each column
-  return std::sqrt(n) * (0.5 * arma::sum(arma::abs(Theta - two_M_PI / n), 0).t() -
-                   two_M_PI / arma::datum::e);
+  return std::sqrt(n) *
+    (0.5 * arma::sum(arma::abs(Theta - two_M_PI / n), 0).t() -
+     two_M_PI / arma::datum::e);
 
 }
 

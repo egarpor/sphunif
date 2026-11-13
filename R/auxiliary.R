@@ -35,7 +35,7 @@ quantile_sorted <- function(x_sorted, probs) {
   i <- which(index > lo & x_sorted[hi] != qs)
   h <- (index - lo)[i]
   qs[i] <- (1 - h) * qs[i] + h * x_sorted[hi[i]]
-  qs
+  return(qs)
 
 }
 
@@ -46,11 +46,11 @@ quantile_col <- function(x, probs) {
   # anyNA() must be checked first, as is.unsorted() returns NA if there are NAs
   if (!anyNA(x) && !is.unsorted(x)) {
 
-    quantile_sorted(x_sorted = x, probs = probs)
+    return(quantile_sorted(x_sorted = x, probs = probs))
 
   } else {
 
-    quantile(x, probs = probs, na.rm = TRUE, names = FALSE)
+    return(quantile(x, probs = probs, na.rm = TRUE, names = FALSE))
 
   }
 

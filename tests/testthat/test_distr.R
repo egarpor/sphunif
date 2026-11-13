@@ -67,7 +67,7 @@ test_that("r_proj_unif_cap vs. p_proj_unif_cap", {
 test_that("r_proj_unif_cap vs. simulating from a uniform cap by
           rejection sampling", {
 
-  set.seed(422)
+  set.seed(42)
   for (p in c(2:4, 11)) {
     proj_unif_samp <- r_unif_sph(n = 1e4, p = p)[, , 1]
     proj_unif_samp <- proj_unif_samp[proj_unif_samp[, 1] > cos(angle), 1]
@@ -105,7 +105,6 @@ test_that("Edge cases r", {
 
 test_that("d_proj_unif_cap is supported on [cos(angle), 1]", {
 
-  # Regression: the density used to be identically zero (wrong support bound)
   for (p in c(2:4, 11)) {
     inside <- seq(cos(angle) + 1e-3, 1 - 1e-3, l = 20)
     below <- seq(-1, cos(angle) - 1e-3, l = 20)

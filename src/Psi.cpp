@@ -140,9 +140,7 @@ arma::mat Psi_mat(arma::cube data, arma::uvec ind_tri = 0,
   // Cartesian coordinates
   } else {
 
-    // Process first slice. Only the strict upper-triangular entries are
-    // extracted (via ind_tri), so there is no need to zero the lower triangle
-    // with arma::trimatu(): read them directly from the Gram matrix.
+    // Process first slice
     arma::mat Psi = data.slice(0) * data.slice(0).t();
     vec_Psi.col(0) = Psi.elem(ind_tri);
 

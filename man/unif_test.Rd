@@ -203,23 +203,14 @@ known asymptotic are omitted, and a warning is generated.
 When \code{p_value = "MC"}, the \eqn{p}-value is computed as
 \eqn{(1 + \#\{T_j^\ast \ge T\}) / (M + 1)}, where \eqn{T} is the observed
 statistic and \eqn{T_1^\ast, \ldots, T_M^\ast} are the Monte Carlo
-statistics. The \eqn{+1} correction returns a valid \eqn{p}-value that is
-bounded below by \eqn{1 / (M + 1)}, instead of one that can be exactly zero.
-If \code{stats_MC} is provided, it must contain the statistics in
-\code{type}; additional statistics are ignored and the columns are sorted
-internally, so \eqn{M} is the number of \code{NA}-free entries of each
-column of \code{stats_MC}.
+statistics. If \code{stats_MC} is provided, it must contain the statistics in
+\code{type} (additional statistics are ignored).
 
 The \code{reject} entry of the returned \code{htest} object is
 not derived from the \eqn{p}-value, but from the comparison
 \code{statistic >= crit_val}, with \code{crit_val} the type-7
 \eqn{(1 - \alpha)}-quantile of the Monte Carlo statistics. Both rules
-differ by at most one order statistic, so they may disagree for observed
-statistics that fall right at the critical value. Note also that
-\code{\link{unif_stat_distr}} with \code{approx = "MC"} returns the plain
-empirical cdf of the Monte Carlo statistics, so
-\code{1 - unif_stat_distr(...)} differs from the \eqn{p}-value above in the
-\eqn{+1} correction and in the treatment of ties.
+may disagree for observed statistics that fall right at the critical value.
 
 When \code{p_value = "MC"}, it is possible to have a progress bar indicating
 the Monte Carlo simulation progress if \code{unif_test} is wrapped with
@@ -349,7 +340,7 @@ with_progress(
 }
 }
 \references{
-García-Portugués, E. and Verdebout, T. (2018) An overview of uniformity
+García-Portugués, E. and Verdebout, T. (2018). An overview of uniformity
 tests on the hypersphere. \emph{arXiv:1804.00286}.
 \doi{10.48550/arXiv.1804.00286}
 }

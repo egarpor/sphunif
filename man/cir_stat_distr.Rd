@@ -219,9 +219,8 @@ Hodges-Ajne statistic? Defaults to \code{FALSE}.}
 Defaults to \code{TRUE}.}
 
 \item{second_term}{use the second-order series expansion for the distribution
-of the Kuiper statistic? Ignored if \code{Stephens = TRUE}, as both are
-alternative finite-\eqn{n} corrections of the asymptotic distribution.
-Defaults to \code{TRUE}.}
+of the Kuiper statistic? Ignored if \code{Stephens = TRUE}. Defaults to
+\code{TRUE}.}
 
 \item{Stephens}{compute Stephens (1970) modification, so that the null
 distribution of the statistic is less dependent on the sample size \eqn{n}?
@@ -483,15 +482,15 @@ curve(d_cir_stat_Sobolev(x = x, vk2 = vk2), to = 3, n = 2e2, ylim = c(0, 2))
 curve(p_cir_stat_Sobolev(x = x, vk2 = vk2), n = 2e2, col = 2, add = TRUE)
 }
 \references{
-Fernández-de-Marcos, A. and García-Portugués, E. (2023) Data-driven
+Fernández-de-Marcos, A. and García-Portugués, E. (2023). Data-driven
 stabilizations of goodness-of-fit tests. \emph{Computational Statistics &
 Data Analysis}, 179:107653. \doi{10.1016/j.csda.2022.107653}
 
-García-Portugués, E. and Verdebout, T. (2018) An overview of
-uniformity tests on the hypersphere. \emph{arXiv:1804.00286}.
+García-Portugués, E. and Verdebout, T. (2018). An overview of uniformity
+tests on the hypersphere. \emph{arXiv:1804.00286}.
 \doi{10.48550/arXiv.1804.00286}
 
-Stephens, M. A. (1970) Use of the Kolmogorov-Smirnov, Cramér-von Mises and
+Stephens, M. A. (1970). Use of the Kolmogorov--Smirnov, Cramér--von Mises and
 related statistics without extensive tables. \emph{Journal of the Royal
 Statistical Society, Series B (Methodological)}, 32(1):115--122.
 \doi{10.1111/j.2517-6161.1970.tb00821.x}

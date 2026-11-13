@@ -112,8 +112,9 @@ tests_ccf09 <- unif_test(data = comets_ccf09$normal, type = type_tests,
 tests_ccf09
 }
 \references{
-Cuesta-Albertos, J. A., Cuevas, A., Fraiman, R. (2009) On projection-based
-tests for directional and compositional data. \emph{Statistics and
-Computing}, 19:367--380. \doi{10.1007/s11222-008-9098-3}
+Cuesta-Albertos, J. A., Cuevas, A., and Fraiman, R. (2009). On
+projection-based tests for directional and compositional data.
+\emph{Statistics and Computing}, 19(4):367--380.
+\doi{10.1007/s11222-008-9098-3}
 }
 \keyword{datasets}

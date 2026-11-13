@@ -287,11 +287,11 @@ par(old_par)
 }
 \references{
 Galassi, M., Davies, J., Theiler, J., Gough, B., Jungman, G., Alken, P.,
-Booth, M., and Rossi, F. (2009) \emph{GNU Scientific Library Reference
+Booth, M., and Rossi, F. (2009). \emph{GNU Scientific Library Reference
 Manual}. Network Theory Ltd. \url{http://www.gnu.org/software/gsl/}
 
-\emph{NIST Digital Library of Mathematical Functions}. Release
-1.0.20 of 2018-09-15. F. W. J. Olver, A. B. Olde Daalhuis, D. W. Lozier,
-B. I. Schneider, R. F. Boisvert, C. W. Clark, B. R. Miller,
-and B. V. Saunders, eds. \url{https://dlmf.nist.gov/}
+Olver, F. W. J., Olde Daalhuis, A. B., Lozier, D. W., Schneider, B. I.,
+Boisvert, R. F., Clark, C. W., Miller, B. R., and Saunders, B. V. (Eds.)
+(2018). \emph{NIST Digital Library of Mathematical Functions}. Release 1.0.20
+of 2018-09-15. \url{https://dlmf.nist.gov/}
 }

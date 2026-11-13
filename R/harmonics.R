@@ -97,7 +97,7 @@ sphere_to_angles <- function(x) {
 #' @description Computation of a certain explicit representation of
 #' (hyper)spherical harmonics on \eqn{\mathbb{S}^{p-1}:=\{\boldsymbol{x}\in
 #' \mathbb{R}^p:\|\boldsymbol{x}\|=1\}}, \eqn{p\ge 2}. Details are available in
-#' García-Portugués et al. (2025).
+#' García-Portugués et al. (2026).
 #'
 #' @param x locations in \eqn{\mathbb{S}^{p-1}} to evaluate \eqn{g_{i,k}}.
 #' Either a matrix of size \code{c(nx, p)} or a vector of size \code{p}.
@@ -112,7 +112,7 @@ sphere_to_angles <- function(x) {
 #' \code{m = NULL}.
 #' @return A vector of size \code{nrow(x)}.
 #' @details
-#' The implementation uses Proposition 3.1 in García-Portugués et al. (2025),
+#' The implementation uses Proposition 3.1 in García-Portugués et al. (2026),
 #' which adapts Theorem 1.5.1 in Dai and Xu (2013) with the correction of
 #' typos in the normalizing constant \eqn{h_\alpha} and in the definition of
 #' the function \eqn{g_\alpha} of the latter theorem.
@@ -120,10 +120,10 @@ sphere_to_angles <- function(x) {
 #' Dai, F. and Xu, Y. (2013). \emph{Approximation Theory and Harmonic Analysis
 #' on Spheres and Balls}. Springer, New York. \doi{10.1007/978-1-4614-6660-4}
 #'
-#' García-Portugués, E., Paindaveine, D., and Verdebout, T. (2025). On a class
+#' García-Portugués, E., Paindaveine, D., and Verdebout, T. (2026). On a class
 #' of Sobolev tests for symmetry, their detection thresholds, and asymptotic
-#' powers. \emph{Journal of the American Statistical Association}.
-#' \doi{10.1080/01621459.2025.2566414}
+#' powers. \emph{Journal of the American Statistical Association},
+#' 121(554):1460--1472. \doi{10.1080/01621459.2025.2566414}
 #' @examples
 #' n <- 3e3
 #' old_par <- par(mfrow = c(2, 3))

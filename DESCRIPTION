@@ -2,18 +2,18 @@ Package: sphunif
 Type: Package
 Title: Uniformity Tests on the Circle, Sphere, and Hypersphere
 Version: 1.5.0
-Date: 2026-07-27
+Date: 2026-11-13
 Authors@R: c(
-     person(given = "Eduardo", family = "García-Portugués",
-            role = c("aut", "cre"), email = "edgarcia@est-econ.uc3m.es",
-            comment = c(ORCID = "0000-0002-9224-4111")),
-     person(given = "Thomas", family = "Verdebout", role = "aut",
-            comment = c(ORCID = "0000-0002-3277-9587")),
-     person(given = "Alberto", family = "Fernández-de-Marcos", role = "ctb",
-            email = "albertfe@est-econ.uc3m.es"),
-     person(given = "Paula", family = "Navarro", role = "ctb",
-            email = "paula.navarro@unican.es")
-     )
+    person(given = "Eduardo", family = "García-Portugués",
+           role = c("aut", "cre"), email = "edgarcia@est-econ.uc3m.es",
+           comment = c(ORCID = "0000-0002-9224-4111")),
+    person(given = "Thomas", family = "Verdebout", role = "aut",
+           comment = c(ORCID = "0000-0002-3277-9587")),
+    person(given = "Alberto", family = "Fernández-de-Marcos", role = "ctb",
+           email = "albertfe@est-econ.uc3m.es"),
+    person(given = "Paula", family = "Navarro", role = "ctb",
+           email = "paula.navarro@unican.es")
+    )
 Description: Implementation of uniformity tests on the circle and
     (hyper)sphere. The main function of the package is unif_test(), which
     conveniently collects more than 35 tests for assessing uniformity on
@@ -29,13 +29,14 @@ Description: Implementation of uniformity tests on the circle and
     <doi:10.1007/978-3-030-69944-4_12>, García-Portugués et al. (2023)
     <doi:10.3150/21-BEJ1454>, Fernández-de-Marcos and
     García-Portugués (2024) <doi:10.1016/j.spl.2024.110218>, and
-    García-Portugués et al. (2025) <doi:10.1080/01621459.2025.2566414>.
+    García-Portugués et al. (2026) <doi:10.1080/01621459.2025.2566414>.
 License: GPL-3
 LazyData: true
 Depends:
     R (>= 3.5.0),
     Rcpp
 Imports:
+    DirStats (>= 1.0.0),
     doFuture,
     doRNG,
     foreach,
@@ -54,10 +55,12 @@ Suggests:
     rmarkdown,
     scatterplot3d,
     testthat,
-    viridisLite
+    viridisLite,
+    withr
 LinkingTo: Rcpp, RcppArmadillo
 URL: https://github.com/egarpor/sphunif
 BugReports: https://github.com/egarpor/sphunif/issues
 Encoding: UTF-8
-RoxygenNote: 7.3.3
 VignetteBuilder: knitr
+RoxygenNote: 7.3.3
+Config/testthat/edition: 3

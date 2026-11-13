@@ -836,7 +836,7 @@ cir_stat_Sobolev <- function(Theta, Psi_in_Theta = FALSE, vk2 = c(0, 0, 1)) {
 #' can be retrieved with \code{\link{akx}} and \code{sqr = TRUE}, see the
 #' examples.
 #' @references
-#' García-Portugués, E., Navarro-Esteban, P., Cuesta-Albertos, J. A. (2023)
+#' García-Portugués, E., Navarro-Esteban, P., and Cuesta-Albertos, J. A. (2023).
 #' On a projection-based class of uniformity tests on the hypersphere.
 #' \emph{Bernoulli}, 29(1):181--204. \doi{10.3150/21-BEJ1454}
 #'

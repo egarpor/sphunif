@@ -46,9 +46,9 @@ const double inv_two_M_PI = 0.5 / M_PI;
 //' See García-Portugués et al. (2023) for more details about the
 //' \eqn{A_x(\theta)} function.
 //' @references
-//' García-Portugués, E., Navarro-Esteban, P., Cuesta-Albertos, J. A. (2023)
-//' On a projection-based class of uniformity tests on the hypersphere.
-//' \emph{Bernoulli}, 29(1):181--204. \doi{10.3150/21-BEJ1454}.
+//' García-Portugués, E., Navarro-Esteban, P., and Cuesta-Albertos, J. A.
+//' (2023). On a projection-based class of uniformity tests on the hypersphere.
+//' \emph{Bernoulli}, 29(1):181--204. \doi{10.3150/21-BEJ1454}
 //' @examples
 //' # Plot A_x(theta) for several dimensions and x's
 //' A_lines <- function(x, th = seq(0, pi, l = 200)) {

@@ -19,7 +19,7 @@ arma::uvec upper_tri_ind(arma::uword n);
 //'
 //' For a circular sample \eqn{\Theta_1, \ldots, \Theta_n \in [0, 2\pi)},
 //' \eqn{\boldsymbol\Psi} can be expressed as
-//' \deqn{\Psi_{ij}=\pi-|\pi-|\Theta_i-\Theta_j\|,\quad i,j=1,\ldots,n.}
+//' \deqn{\Psi_{ij}=\pi-|\pi-|\Theta_i-\Theta_j||,\quad i,j=1,\ldots,n.}
 //'
 //' @param data an array of size \code{c(n, p, M)} containing the Cartesian
 //' coordinates of \code{M} samples of size \code{n} of directions on

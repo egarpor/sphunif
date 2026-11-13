@@ -29,14 +29,13 @@ using namespace Rcpp;
 //' \code{gauss.quad} function from the \href{https://CRAN.R-project.org/package=statmod}{
 //' \code{statmod}} package (Smyth, 1998), and have \eqn{10^{-15}} precision.
 //' @references
-//' \emph{NIST Digital Library of Mathematical Functions}. Release
-//' 1.0.20 of 2018-09-15. F. W. J. Olver, A. B. Olde Daalhuis, D. W. Lozier,
-//' B. I. Schneider, R. F. Boisvert, C. W. Clark, B. R. Miller,
-//' and B. V. Saunders, eds. \url{https://dlmf.nist.gov/}
+//' Olver, F. W. J., Olde Daalhuis, A. B., Lozier, D. W., Schneider, B. I.,
+//' Boisvert, R. F., Clark, C. W., Miller, B. R., and Saunders, B. V. (Eds.)
+//' (2018). \emph{NIST Digital Library of Mathematical Functions}. Release
+//' 1.0.20 of 2018-09-15. \url{https://dlmf.nist.gov/}
 //'
-//' Smyth, G. K. (1998). Numerical integration. In: \emph{Encyclopedia of
-//' Biostatistics}, P. Armitage and T. Colton (eds.), Wiley, London,
-//' pp. 3088-3095.
+//' Smyth, G. K. (1998). Numerical integration. In Armitage, P. and Colton, T.
+//' (Eds.), \emph{Encyclopedia of Biostatistics}, pp. 3088--3095. Wiley, London.
 //' @examples
 //' ## Integration of a smooth function in (1, 10)
 //'

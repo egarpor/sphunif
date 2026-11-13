@@ -68,7 +68,7 @@
 #' Descriptions and references for most of the statistics are available
 #' in García-Portugués and Verdebout (2018).
 #' @references
-#' García-Portugués, E. and Verdebout, T. (2018) An overview of uniformity
+#' García-Portugués, E. and Verdebout, T. (2018). An overview of uniformity
 #' tests on the hypersphere. \emph{arXiv:1804.00286}.
 #' \doi{10.48550/arXiv.1804.00286}
 #' @examples

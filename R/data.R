@@ -79,9 +79,10 @@
 #' \code{comets-old.R}}.
 #' @source \url{https://ssd.jpl.nasa.gov/tools/sbdb_query.html}
 #' @references
-#' Cuesta-Albertos, J. A., Cuevas, A., Fraiman, R. (2009) On projection-based
-#' tests for directional and compositional data. \emph{Statistics and
-#' Computing}, 19:367--380. \doi{10.1007/s11222-008-9098-3}
+#' Cuesta-Albertos, J. A., Cuevas, A., and Fraiman, R. (2009). On
+#' projection-based tests for directional and compositional data.
+#' \emph{Statistics and Computing}, 19(4):367--380.
+#' \doi{10.1007/s11222-008-9098-3}
 #' @examples
 #' # Load data
 #' data("comets")
@@ -286,9 +287,9 @@
 #' \code{rhea.R}}.
 #' @source \url{https://agupubs.onlinelibrary.wiley.com/action/downloadSupplement?doi=10.1002\%2F2015JE004940&file=jgre20485-sup-0002-TableS1.txt}
 #' @references
-#' Hirata, N. (2016) Differential impact cratering of Saturn's satellites by
+#' Hirata, N. (2016). Differential impact cratering of Saturn's satellites by
 #' heliocentric impactors. \emph{Journal of Geophysical Research: Planets},
-#' 121:111--117. \doi{10.1002/2015JE004940}
+#' 121(2):111--117. \doi{10.1002/2015JE004940}
 #' @examples
 #' # Load data
 #' data("rhea")
@@ -332,8 +333,8 @@
 #' @source The foreground-cleaned SMICA temperature map of the Planck mission,
 #' downloaded from the Planck Legacy Archive.
 #' @references
-#' Góorski, K. M., Hivon, E., Banday, A. J., Wandelt, B. D., Hansen,
-#' F. K., Reinecke, M., and Bartelmann, M. (2005). HEALPix: A framework for
+#' Górski, K. M., Hivon, E., Banday, A. J., Wandelt, B. D., Hansen, F. K.,
+#' Reinecke, M., and Bartelmann, M. (2005). HEALPix: A framework for
 #' high-resolution discretization and fast analysis of data distributed on the
 #' sphere. \emph{The Astrophysical Journal}, 622(2):759--771.
 #' \doi{10.1086/427976}

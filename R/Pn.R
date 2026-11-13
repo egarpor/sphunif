@@ -67,7 +67,7 @@
 #' }
 #' See García-Portugués et al. (2023) for more details.
 #' @references
-#' García-Portugués, E., Navarro-Esteban, P., Cuesta-Albertos, J. A. (2023)
+#' García-Portugués, E., Navarro-Esteban, P., and Cuesta-Albertos, J. A. (2023).
 #' On a projection-based class of uniformity tests on the hypersphere.
 #' \emph{Bernoulli}, 29(1):181--204. \doi{10.3150/21-BEJ1454}
 #' @examples

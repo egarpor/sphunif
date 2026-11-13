@@ -282,8 +282,8 @@ arma::vec beta_inc_inv(arma::vec u, double a, double b, bool lower_tail = true,
 // //' @description Computes the generalized hypergeometric function
 // //' \deqn{{}_pF_q(\mathbf{a}; \mathbf{b}; 1)}{pFq(a; b; 1)}.
 // //'
-// //' @param a,b vectors of parameters for \eqn{{}_pF_q(\mathbf{a}; \mathbf{b}; 1)
-// //' }{pFq(a; b; 1)}.
+// //' @param a,b vectors of parameters for
+// //' \eqn{{}_pF_q(\mathbf{a}; \mathbf{b}; 1)}{pFq(a; b; 1)}.
 // //' @return TODO
 // //' @details
 // //' The function is a mere wrapper to \href{boost}{https://www.boost.org/}'s

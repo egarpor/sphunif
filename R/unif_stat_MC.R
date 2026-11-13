@@ -55,8 +55,9 @@
 #'   \item \code{power_MC}: a data frame of size
 #'   \code{c(nrow(crit_val), length(type))}, with column names given by
 #'   \code{type} and rows corresponding to the significance levels of
-#'   \code{crit_val}, that contains the empirical powers of the tests. \code{NA}
-#'   if \code{crit_val = NULL}.
+#'   \code{crit_val}, that contains the empirical powers of the tests, computed
+#'   as the proportion of Monte Carlo statistics that are larger than or equal
+#'   to \code{crit_val}. \code{NA} if \code{crit_val = NULL}.
 #'   \item \code{stats_MC}: a data frame of size \code{c(M, length(type))}, with
 #'   column names given by \code{type}, that contains the Monte Carlo
 #'   statistics.
@@ -337,12 +338,13 @@ unif_stat_MC <- function(n, type = "all", p, M = 1e4, r_H1 = NULL,
 
   }
 
-  # Sort statistics
+  # Keep the first M replications, as chunks * small_M may exceed M
+  stats <- stats[seq_len(M), , drop = FALSE]
+
+  # Sort statistics, placing the NAs last
   if (stats_sorted && return_stats) {
 
-    names <- names(stats)
-    stats <- as.data.frame(sort_each_col(as.matrix(stats)))
-    names(stats) <- names
+    stats[] <- lapply(stats, sort, na.last = TRUE)
 
   }
 
@@ -375,7 +377,7 @@ unif_stat_MC <- function(n, type = "all", p, M = 1e4, r_H1 = NULL,
 
     # Empirical rejection level
     power <- t(apply(crit_val, 1,
-                     function(c) rowMeans(t(stats) > c, na.rm = TRUE)))
+                     function(c) rowMeans(t(stats) >= c, na.rm = TRUE)))
     if (ncol(crit_val) == 1) {
 
       power <- t(power)

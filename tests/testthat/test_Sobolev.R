@@ -49,7 +49,7 @@ x_eps2 <- x - eps
 
 ## weights_dfs_Sobolev()
 
-test_that("weights_dfs_Sobolev erros if invalid test name", {
+test_that("weights_dfs_Sobolev errors if invalid test name", {
 
   expect_error(weights_dfs_Sobolev(p = 2, K = 4, type = "Invent"))
   expect_error(weights_dfs_Sobolev(p = 3, K = 4, type = "Watson"))
@@ -59,12 +59,12 @@ test_that("weights_dfs_Sobolev erros if invalid test name", {
 test_that("weights_dfs_Sobolev returns the same number of coefficients", {
 
   expect_true(all(lapply(sapply(avail_cir_tests, function(x)
-    tryCatch(as.data.frame(weights_dfs_Sobolev(p = 2, K_max = 4, type = x,
+    tryCatch(as.data.frame(weights_dfs_Sobolev(p = 2, K = 4, type = x,
                                                thre = 0, verbose = FALSE,
                                                Sobolev_vk2 = 1:4)),
              error = function(e) rbind(0))), nrow) %in% c(1, 4)))
   expect_true(all(lapply(sapply(avail_sph_tests, function(x)
-    tryCatch(as.data.frame(weights_dfs_Sobolev(p = 3, K_max = 4, type = x,
+    tryCatch(as.data.frame(weights_dfs_Sobolev(p = 3, K = 4, type = x,
                                                thre = 0, verbose = FALSE,
                                                Sobolev_vk2 = 1:4)),
              error = function(e) rbind(0))), nrow) %in% c(1, 4)))
@@ -174,21 +174,12 @@ test_that("Gegen_coefs vs. weights_dfs_Sobolev for Poisson", {
 
   for (p in c(2:4, 11)) {
     for (rho in seq(0.1, 0.9, by = 0.1)) {
-      Gegen_vk2 <- bk_to_vk2(Gegen_coefs(psi = psi_Poisson, k = k, p = p,
-                                         rho = rho, q = p - 1), p = p)
-      Sob_vk2_1 <- weights_dfs_Sobolev(p = p, K_max = K, thre = 0,
+      expect_equal(bk_to_vk2(Gegen_coefs(psi = psi_Poisson, k = k, p = p,
+                                         rho = rho, q = p - 1), p = p),
+                   weights_dfs_Sobolev(p = p, K_max = K, thre = 0,
                                        type = "Poisson", Poisson_rho = rho,
-                                       verbose = FALSE)$weights
-      Gegen_v02 <- bk_to_vk2(Gegen_coefs(psi = psi_Poisson, k = 0, p = p,
-                                         rho = rho, q = p - 1),
-                             p = p, K_start = 0)
-      Sob_vk2_0 <- weights_dfs_Sobolev(p = p, K_max = K, K_start = 0, thre = 0,
-                                       type = "Poisson", Poisson_rho = rho,
-                                       verbose = FALSE)$weights
-
-      expect_equal(Gegen_vk2, Sob_vk2_1, tolerance = 1e-5)
-      expect_equal(Sob_vk2_1, Sob_vk2_0[2:length(Sob_vk2_0)], tolerance = 1e-5)
-      expect_equal(Gegen_v02, Sob_vk2_0[1], tolerance = 1e-5)
+                                       verbose = FALSE)$weights,
+                   tolerance = 1e-5)
     }
   }
 
@@ -197,21 +188,13 @@ test_that("Gegen_coefs vs. weights_dfs_Sobolev for Poisson", {
 test_that("Gegen_coefs vs. weights_dfs_Sobolev for Softmax", {
 
   for (p in c(2:4, 11)) {
-    for (kappa in c(0.1, 1, 2, 3)) {
-      Gegen_vk2 <- bk_to_vk2(Gegen_coefs(psi = psi_Softmax, k = k, p = p,
-                                         kappa = kappa), p = p)
-      Sob_vk2_1 <- weights_dfs_Sobolev(p = p, K_max = K, thre = 0,
+    for (kappa in 0:3) {
+      expect_equal(bk_to_vk2(Gegen_coefs(psi = psi_Softmax, k = k, p = p,
+                                         kappa = kappa), p = p),
+                   weights_dfs_Sobolev(p = p, K_max = K, thre = 0,
                                        type = "Softmax", Softmax_kappa = kappa,
-                                       verbose = FALSE)$weights
-      Gegen_v02 <- bk_to_vk2(Gegen_coefs(psi = psi_Softmax, k = 0, p = p,
-                                         kappa = kappa), p = p, K_start = 0)
-      Sob_vk2_0 <- weights_dfs_Sobolev(p = p, K_max = K, K_start = 0, thre = 0,
-                                       type = "Softmax", Softmax_kappa = kappa,
-                                       verbose = FALSE)$weights
-
-      expect_equal(Gegen_vk2, Sob_vk2_1, tolerance = 1e-5)
-      expect_equal(Sob_vk2_1, Sob_vk2_0[2:length(Sob_vk2_0)], tolerance = 1e-5)
-      expect_equal(Gegen_v02, Sob_vk2_0[1], tolerance = 1e-5)
+                                       verbose = FALSE)$weights,
+                   tolerance = 1e-5)
     }
   }
 
@@ -221,20 +204,12 @@ test_that("Gegen_coefs vs. weights_dfs_Sobolev for Stereo", {
 
   for (p in c(3:4, 11)) {
     for (a in seq(-1, 1, by = 0.5)) {
-      Gegen_vk2 <- bk_to_vk2(Gegen_coefs(psi = psi_Stereo, k = k, p = p, a = a),
-                             p = p)
-      Sob_vk2_1 <- weights_dfs_Sobolev(p = p, K_max = K, thre = 0,
+      expect_equal(bk_to_vk2(Gegen_coefs(psi = psi_Stereo, k = k, p = p, a = a),
+                             p = p),
+                   weights_dfs_Sobolev(p = p, K_max = K, thre = 0,
                                        type = "Stereo", Stereo_a = a,
-                                       verbose = FALSE)$weights
-      Gegen_v02 <- bk_to_vk2(Gegen_coefs(psi = psi_Stereo, k = 0, p = p, a = a),
-                             p = p, K_start = 0)
-      Sob_vk2_0 <- weights_dfs_Sobolev(p = p, K_max = K, K_start = 0, thre = 0,
-                                       type = "Stereo", Stereo_a = a,
-                                       verbose = FALSE)$weights
-
-      expect_equal(Gegen_vk2, Sob_vk2_1, tolerance = 1e-5)
-      expect_equal(Sob_vk2_1, Sob_vk2_0[2:length(Sob_vk2_0)], tolerance = 1e-5)
-      expect_equal(Gegen_v02, Sob_vk2_0[1], tolerance = 1e-5)
+                                       verbose = FALSE)$weights,
+                   tolerance = 1e-5)
     }
   }
 
@@ -891,44 +866,6 @@ test_that("Conversion between coefficients", {
 
 })
 
-test_that("Conversion between coefficients with K_start = 0", {
-
-  skip_on_cran()
-  expect_equal(bk_to_vk2(vk2_to_bk(vk2, p = 2, K_start = 0),
-                         p = 2, K_start = 0), vk2)
-  expect_equal(bk_to_vk2(vk2_to_bk(vk2, p = 3, K_start = 0),
-                         p = 3, K_start = 0), vk2)
-  expect_equal(bk_to_vk2(vk2_to_bk(vk2, p = 2, log = TRUE, K_start = 0),
-                         p = 2, log = TRUE, K_start = 0), vk2)
-  expect_equal(bk_to_vk2(vk2_to_bk(vk2, p = 3, log = TRUE, K_start = 0),
-                         p = 3, log = TRUE, K_start = 0), vk2)
-  expect_equal(bk_to_uk(uk_to_bk(uk, p = 2, K_start = 0),
-                        p = 2, signs = sign(uk), K_start = 0), uk)
-  expect_equal(bk_to_uk(uk_to_bk(uk, p = 3, K_start = 0),
-                        p = 3, signs = sign(uk), K_start = 0), uk)
-  expect_equal(vk2_to_bk(bk_to_vk2(bk, p = 2, K_start = 0),
-                         p = 2, K_start = 0), bk)
-  expect_equal(vk2_to_bk(bk_to_vk2(bk, p = 3, K_start = 0),
-                         p = 3, K_start = 0), bk)
-  expect_equal(vk2_to_bk(bk_to_vk2(bk, p = 2, log = TRUE, K_start = 0),
-                         p = 2, log = TRUE, K_start = 0), bk)
-  expect_equal(vk2_to_bk(bk_to_vk2(bk, p = 3, log = TRUE, K_start = 0),
-                         p = 3, log = TRUE, K_start = 0), bk)
-  expect_equal(vk2_to_uk(uk_to_vk2(uk, p = 2, K_start = 0),
-                         p = 2, signs = sign(uk), K_start = 0), uk)
-  expect_equal(vk2_to_uk(uk_to_vk2(uk, p = 3, K_start = 0),
-                         p = 3, signs = sign(uk), K_start = 0), uk)
-  expect_equal(uk_to_vk2(vk2_to_uk(vk2, p = 2, K_start = 0),
-                         p = 2, K_start = 0), vk2)
-  expect_equal(uk_to_vk2(vk2_to_uk(vk2, p = 3, K_start = 0),
-                         p = 3, K_start = 0), vk2)
-  expect_equal(uk_to_bk(bk_to_uk(bk, p = 2, K_start = 0),
-                        p = 2, K_start = 0), bk)
-  expect_equal(uk_to_bk(bk_to_uk(bk, p = 3, K_start = 0),
-                        p = 3, K_start = 0), bk)
-
-})
-
 vk2_mat <- rbind(vk2, vk2 + 1)
 log_vk2_mat <- log(vk2_mat)
 bk_mat <- rbind(bk, bk + 1)
@@ -977,50 +914,6 @@ test_that("Conversion between coefficients, matrix form and log", {
   expect_equal(unname(uk_to_bk(uk_mat, p = 3)),
                rbind(uk_to_bk(uk_mat[1, ], p = 3),
                      uk_to_bk(uk_mat[2, ], p = 3)))
-
-})
-
-test_that("Conversion between coefficients, matrix form and log, K_start = 0", {
-
-  skip_on_cran()
-  expect_equal(unname(vk2_to_bk(log_vk2_mat, p = 2, log = TRUE, K_start = 0)),
-               log(rbind(vk2_to_bk(vk2_mat[1, ], p = 2, K_start = 0),
-                         vk2_to_bk(vk2_mat[2, ], p = 2, K_start = 0))))
-  expect_equal(unname(vk2_to_bk(log_vk2_mat, p = 3, log = TRUE, K_start = 0)),
-               log(rbind(vk2_to_bk(vk2_mat[1, ], p = 3, K_start = 0),
-                         vk2_to_bk(vk2_mat[2, ], p = 3, K_start = 0))))
-  expect_equal(unname(vk2_to_uk(vk2_mat, p = 2, K_start = 0)),
-               rbind(vk2_to_uk(vk2_mat[1, ], p = 2, K_start = 0),
-                     vk2_to_uk(vk2_mat[2, ], p = 2, K_start = 0)))
-  expect_equal(unname(vk2_to_uk(vk2_mat, p = 3, K_start = 0)),
-               rbind(vk2_to_uk(vk2_mat[1, ], p = 3, K_start = 0),
-                     vk2_to_uk(vk2_mat[2, ], p = 3, K_start = 0)))
-
-  expect_equal(unname(bk_to_vk2(log_bk_mat, p = 2, log = TRUE, K_start = 0)),
-               log(rbind(bk_to_vk2(bk_mat[1, ], p = 2, K_start = 0),
-                         bk_to_vk2(bk_mat[2, ], p = 2, K_start = 0))))
-  expect_equal(unname(bk_to_vk2(log_bk_mat, p = 3, log = TRUE, K_start = 0)),
-               log(rbind(bk_to_vk2(bk_mat[1, ], p = 3, K_start = 0),
-                         bk_to_vk2(bk_mat[2, ], p = 3, K_start = 0))))
-  expect_equal(unname(bk_to_uk(bk_mat, p = 2, K_start = 0)),
-               rbind(bk_to_uk(bk_mat[1, ], p = 2, K_start = 0),
-                     bk_to_uk(bk_mat[2, ], p = 2, K_start = 0)))
-  expect_equal(unname(bk_to_uk(bk_mat, p = 3, K_start = 0)),
-               rbind(bk_to_uk(bk_mat[1, ], p = 3, K_start = 0),
-                     bk_to_uk(bk_mat[2, ], p = 3, K_start = 0)))
-
-  expect_equal(unname(uk_to_vk2(uk_mat, p = 2, K_start = 0)),
-               rbind(uk_to_vk2(uk_mat[1, ], p = 2, K_start = 0),
-                     uk_to_vk2(uk_mat[2, ], p = 2, K_start = 0)))
-  expect_equal(unname(uk_to_vk2(uk_mat, p = 3, K_start = 0)),
-               rbind(uk_to_vk2(uk_mat[1, ], p = 3, K_start = 0),
-                     uk_to_vk2(uk_mat[2, ], p = 3, K_start = 0)))
-  expect_equal(unname(uk_to_bk(uk_mat, p = 2, K_start = 0)),
-               rbind(uk_to_bk(uk_mat[1, ], p = 2, K_start = 0),
-                     uk_to_bk(uk_mat[2, ], p = 2, K_start = 0)))
-  expect_equal(unname(uk_to_bk(uk_mat, p = 3, K_start = 0)),
-               rbind(uk_to_bk(uk_mat[1, ], p = 3, K_start = 0),
-                     uk_to_bk(uk_mat[2, ], p = 3, K_start = 0)))
 
 })
 
@@ -1132,86 +1025,304 @@ test_that("Watson vs. Sobolev statistic using f in MJ (2000) page 114", {
 
 ## Sobolev statistics' variance under uniformity
 
-n <- 100
-rho_list <- c(0.1, 0.25, 0.75)
-kappa_list <- c(0.1, 1, 10)
-a_list <- c(-1, 0, 1)
+n <- 20
 
-test_that("Variance under null hypothesis coincides with MC variance (p > 3)", {
+# Unnamed null variances, for comparisons with numerical values
+null_var <- function(...) unname(null_var_Sobolev(...))
 
-  for (p in c(4, 10)){
+# Integral of psi and psi^2 under H_0, for t = cos(theta_12)
+var_psi_int <- function(psi, p) {
 
-    # Monte Carlo variance
-    MC_var <- apply(unif_stat_MC(n = n, p = p,
-                                 type = c("Poisson", "Softmax", "Stereo"),
-                                 M = 1e4,
-                                 Poisson_rho = rho_list,
-                                 Softmax_kappa = kappa_list,
-                                 Stereo_a = a_list)$stats_MC, 2, var)
+  dens_t <- function(t) (1 - t^2)^((p - 3) / 2) / beta(1 / 2, (p - 1) / 2)
+  m1 <- integrate(function(t) psi(t) * dens_t(t), -1, 1,
+                  rel.tol = 1e-12)$value
+  m2 <- integrate(function(t) psi(t)^2 * dens_t(t), -1, 1,
+                  rel.tol = 1e-12)$value
+  m2 - m1^2
 
-    # Theoretical variance
-    suppressWarnings(
-      Poisson_var <- null_var_Sobolev(n = n, p = p, type = "Poisson",
-                                      lambda_grid = rho_list, verbose = FALSE)
-    )
-    suppressWarnings(
-      Softmax_var <- null_var_Sobolev(n = n, p = p, type = "Softmax",
-                                      lambda_grid = kappa_list, verbose = FALSE)
-    )
-    suppressWarnings(
-      Stereo_var <- null_var_Sobolev(n = n, p = p, type = "Stereo",
-                                     lambda_grid = a_list, verbose = FALSE)
-    )
+}
 
-    expect_equal(Poisson_var, MC_var[seq_along(rho_list)],
-                 tolerance = 4e-2, ignore_attr = TRUE)
+test_that("Null variance equals 2 (n - 1) / n Var[psi(theta_12)] by
+          numerical integration", {
 
-    expect_equal(Softmax_var, MC_var[(length(rho_list) + 1):(
-      length(rho_list) + length(kappa_list))],
-      tolerance = 4e-2, ignore_attr = TRUE)
+  for (p in 2:5) {
 
-    expect_equal(Stereo_var,
-                 MC_var[(length(rho_list) + length(kappa_list) + 1):(
-                   length(rho_list) + length(kappa_list) + length(a_list))],
-                 tolerance = 4e-2, ignore_attr = TRUE)
+    # Softmax kernel, normalized as in sph_stat_Softmax
+    for (kappa in c(0.1, 1, 10)) {
+
+      expect_equal(null_var(n = n, p = p, type = "Softmax",
+                            Softmax_kappa = kappa),
+                   2 * (n - 1) / n *
+                     var_psi_int(function(t) exp(kappa * (t - 1)), p = p),
+                   tolerance = 1e-6)
+
+    }
+
+    # Poisson kernel, normalized as in sph_stat_Poisson
+    for (rho in c(0.1, 0.25, 0.75)) {
+
+      psi <- function(t) ((1 - rho) / sqrt(1 - 2 * rho * t + rho^2))^p
+      expect_equal(null_var(n = n, p = p, type = "Poisson",
+                            Poisson_rho = rho),
+                   2 * (n - 1) / n * var_psi_int(psi, p = p),
+                   tolerance = 1e-6)
+
+    }
+
+    # Ajne: psi(theta) = theta / (2 * pi)
+    expect_equal(null_var(n = n, p = p, type = "Ajne", K_max = 1e4),
+                 2 * (n - 1) / n *
+                   var_psi_int(function(t) acos(t) / (2 * pi), p = p),
+                 tolerance = 1e-6)
+
+    # Gine_Gn: psi(theta) = c_p * sin(theta)
+    c_p <- (p - 1) / 4 * (gamma((p - 1) / 2) / gamma(p / 2))^2
+    expect_equal(null_var(n = n, p = p, type = "Gine_Gn", K_max = 1e4),
+                 2 * (n - 1) / n *
+                   var_psi_int(function(t) c_p * sqrt(1 - t^2), p = p),
+                 tolerance = 1e-6)
+
+    # Bakshaev: psi(x, y) = ||x - y||
+    expect_equal(null_var(n = n, p = p, type = "Bakshaev", K_max = 1e4),
+                 2 * (n - 1) / n *
+                   var_psi_int(function(t) sqrt(2 - 2 * t), p = p),
+                 tolerance = 1e-6)
+
+    # Riesz: psi(x, y) = ||x - y||^s
+    for (s in c(0.5, 1.5)) {
+
+      expect_equal(null_var(n = n, p = p, type = "Riesz", Riesz_s = s,
+                            K_max = 1e4),
+                   2 * (n - 1) / n *
+                     var_psi_int(function(t) (2 - 2 * t)^(s / 2), p = p),
+                   tolerance = 1e-6)
+
+    }
+
+  }
+
+  # Watson: psi(theta) = d (1 - d) / 2, d = theta / (2 * pi). Var = 1 / 720
+  expect_equal(null_var(n = n, p = 2, type = "Watson", K_max = 1e4),
+               2 * (n - 1) / n *
+                 var_psi_int(function(t) {
+                   d <- acos(t) / (2 * pi)
+                   d * (1 - d) / 2
+                 }, p = 2), tolerance = 1e-6)
+  expect_equal(null_var(n = n, p = 2, type = "Watson", K_max = 1e4),
+               2 * (n - 1) / n / 720, tolerance = 1e-6)
+
+})
+
+test_that("Null variance of finite Sobolev statistics", {
+
+  for (p in 2:4) {
+
+    # Explicit sum
+    vk2 <- c(1, 0.5, 0.25)
+    expect_equal(null_var(n = n, p = p, type = "Sobolev", Sobolev_vk2 = vk2),
+                 2 * (n - 1) / n * sum(d_p_k(p = p, k = 1:3) * vk2^2))
+
+    # Rayleigh, as Sobolev with vk2 = 1: Var = 2 (n - 1) / n * p
+    expect_equal(null_var(n = n, p = p, type = "Sobolev", Sobolev_vk2 = 1),
+                 2 * (n - 1) / n * p)
+
+    # Stein uses Stein_K terms, as unif_stat()
+    vk2_Stein <- weights_dfs_Sobolev(p = p, K_max = 5, thre = 0,
+                                     type = "Stein", verbose = FALSE)$weights
+    expect_equal(null_var(n = n, p = p, type = "Stein", Stein_K = 5),
+                 2 * (n - 1) / n *
+                   sum(d_p_k(p = p, k = seq_along(vk2_Stein)) * vk2_Stein^2))
 
   }
 
 })
 
-test_that("Variance under null hypothesis equals MC variance (p <= 3)", {
+test_that("Null variance equals MC variance for all the Sobolev statistics", {
 
-  for (p in c(2, 3)){
+  skip_on_cran()
+  params <- list(Poisson_rho = c(0.25, 0.75), Pycke_q = c(0.25, 0.75),
+                 Riesz_s = c(0.5, 1.5), Rothman_t = c(0.25, 0.5),
+                 Sobolev_vk2 = rbind(c(1, 0.5, 0.25), c(0, 0, 1)),
+                 Softmax_kappa = c(1, 10), Stereo_a = c(-1, 1))
+  for (p in 2:4) {
 
-    # Monte Carlo variance
-    MC_var <- apply(unif_stat_MC(n = n, p = p,
-                                 type = c("Poisson", "Softmax", "Stereo"),
-                                 M = 1e4,
-                                 Poisson_rho = rho_list,
-                                 Softmax_kappa = kappa_list,
-                                 Stereo_a = a_list)$stats_MC, 2, var)
-
-    # Theoretical variance
-    suppressWarnings(
-      Poisson_var <- null_var_Sobolev(n = n, p = p, type = "Poisson",
-                                      lambda_grid = rho_list, verbose = FALSE)
-    )
-    suppressWarnings(
-      Softmax_var <- null_var_Sobolev(n = n, p = p, type = "Softmax",
-                                      lambda_grid = kappa_list, verbose = FALSE)
-    )
-
-    expect_equal(Poisson_var,
-                 MC_var[seq_along(rho_list)],
-                 tolerance = 4e-2, ignore_attr = TRUE)
-    expect_equal(Softmax_var,
-                 MC_var[(length(rho_list) + 1):(
-                   length(rho_list) + length(kappa_list))],
-                 tolerance = 4e-2, ignore_attr = TRUE)
-    expect_error(null_var_Sobolev(n = n, p = p, type = "Stereo",
-                                  lambda_grid = a_list))
+    # All the Sobolev statistics, named as the columns of unif_stat_MC()
+    v <- suppressWarnings(do.call(null_var_Sobolev,
+                                  c(list(n = n, p = p, type = "all"), params)))
+    types <- unique(sub("\\.[0-9]+$", "", names(v)))
+    set.seed(p)
+    stats <- do.call(unif_stat_MC, c(list(n = n, type = types, p = p,
+                                          M = 2e4), params))$stats_MC
+    MC_var <- apply(stats, 2, var)
+    expect_setequal(names(v), names(MC_var))
+    fin <- is.finite(v)
+    expect_equal(v[fin], MC_var[names(v)[fin]], tolerance = 5e-2)
+    expect_equal(names(v)[!fin],
+                 if (p == 3) c("Stereo.1", "Stereo.2") else character(0))
 
   }
+
+})
+
+test_that("null_var_Sobolev with several types and type = \"all\"", {
+
+  # Several types equal one type at a time, in the order of type
+  types <- c("Softmax", "PCvM", "Poisson", "Ajne")
+  v <- null_var_Sobolev(n = n, p = 3, type = types,
+                        Poisson_rho = c(0.25, 0.75))
+  expect_named(v, c("Softmax", "PCvM", "Poisson.1", "Poisson.2", "Ajne"))
+  expect_equal(v, c(null_var_Sobolev(n = n, p = 3, type = "Softmax"),
+                    null_var_Sobolev(n = n, p = 3, type = "PCvM"),
+                    null_var_Sobolev(n = n, p = 3, type = "Poisson",
+                                     Poisson_rho = c(0.25, 0.75)),
+                    null_var_Sobolev(n = n, p = 3, type = "Ajne")))
+
+  # Duplicated types are removed
+  expect_equal(null_var_Sobolev(n = n, p = 3, type = c("PCvM", "PCvM")),
+               null_var_Sobolev(n = n, p = 3, type = "PCvM"))
+
+  # "all": the Sobolev statistics of avail_*_tests, in their order
+  for (p in 2:4) {
+
+    avail <- if (p == 2) avail_cir_tests else avail_sph_tests
+    v_all <- suppressWarnings(null_var_Sobolev(n = n, p = p, type = "all"))
+    expect_true(all(names(v_all) %in% avail))
+    expect_equal(names(v_all), avail[avail %in% names(v_all)])
+    expect_equal(v_all, suppressWarnings(
+      null_var_Sobolev(n = n, p = p, type = names(v_all))))
+    expect_equal("Stereo" %in% names(v_all), p > 2)
+    expect_equal(all(c("Watson", "Rothman", "Hermans_Rasson", "Pycke_q") %in%
+                       names(v_all)), p == 2)
+
+  }
+  expect_equal(null_var_Sobolev(n = n, p = 3),
+               null_var_Sobolev(n = n, p = 3, type = "all"))
+
+})
+
+test_that("Internal lists of Sobolev statistics are consistent", {
+
+  # Weights are available for all of them
+  for (t in type_Sobolev_2) {
+
+    expect_no_error(weights_dfs_Sobolev(p = 2, type = t, K_max = 10,
+                                        verbose = FALSE))
+    expect_error(weights_dfs_Sobolev(p = 3, type = t, K_max = 10,
+                                     verbose = FALSE))
+
+  }
+  for (t in type_Sobolev_p) {
+
+    expect_no_error(weights_dfs_Sobolev(p = 3, type = t, K_max = 10,
+                                        verbose = FALSE))
+
+  }
+  expect_error(weights_dfs_Sobolev(p = 3, type = "Rayleigh", verbose = FALSE))
+
+  # They are available in unif_stat() (Stereo is not defined for p = 2)
+  expect_true(all(type_Sobolev_2 %in% avail_cir_tests))
+  expect_true(all(setdiff(type_Sobolev_p, "Stereo") %in% avail_cir_tests))
+  expect_true(all(type_Sobolev_p %in% avail_sph_tests))
+
+  # null_var_Sobolev(type = "all") covers exactly them
+  expect_setequal(names(suppressWarnings(null_var_Sobolev(n = n, p = 2))),
+                  setdiff(c(type_Sobolev_p, type_Sobolev_2), "Stereo"))
+  expect_setequal(names(null_var_Sobolev(n = n, p = 4)), type_Sobolev_p)
+
+})
+
+test_that("null_var_Sobolev is vectorized in n and in the parameters", {
+
+  ns <- c(10, 11, 50)
+  rho <- c(0.1, 0.25, 0.75)
+  v <- null_var_Sobolev(n = ns, p = 3, type = "Poisson", Poisson_rho = rho)
+  expect_equal(dim(v), c(length(ns), length(rho)))
+  expect_equal(dimnames(v), list(as.character(ns),
+                                 paste0("Poisson.", seq_along(rho))))
+  for (i in seq_along(ns)) {
+
+    expect_equal(v[i, ], null_var_Sobolev(n = ns[i], p = 3, type = "Poisson",
+                                          Poisson_rho = rho))
+    for (j in seq_along(rho)) {
+
+      expect_equal(unname(v[i, j]),
+                   null_var(n = ns[i], p = 3, type = "Poisson",
+                            Poisson_rho = rho[j]))
+
+    }
+
+  }
+
+  # Several types and n
+  v <- null_var_Sobolev(n = ns, p = 3, type = c("PCvM", "Softmax"),
+                        Softmax_kappa = c(1, 10))
+  expect_equal(dimnames(v), list(as.character(ns),
+                                 c("PCvM", "Softmax.1", "Softmax.2")))
+  expect_equal(v[2, ], null_var_Sobolev(n = ns[2], p = 3,
+                                        type = c("PCvM", "Softmax"),
+                                        Softmax_kappa = c(1, 10)))
+
+  # Names of a single statistic with a parameter of length one
+  expect_named(null_var_Sobolev(n = 10, p = 3, type = "PCvM"), "PCvM")
+  expect_named(null_var_Sobolev(n = 10, p = 3, type = "Poisson"), "Poisson")
+
+  # Other vectorized parameters
+  expect_named(null_var_Sobolev(n = 10, p = 3, type = "Softmax",
+                                Softmax_kappa = c(0.1, 1, 10)),
+               paste0("Softmax.", 1:3))
+  expect_named(null_var_Sobolev(n = 10, p = 4, type = "Stereo",
+                                Stereo_a = c(-1, 0, 1)),
+               paste0("Stereo.", 1:3))
+  expect_named(null_var_Sobolev(n = 10, p = 3, type = "Riesz",
+                                Riesz_s = c(0.5, 1, 1.5)),
+               paste0("Riesz.", 1:3))
+  expect_named(null_var_Sobolev(n = 10, p = 3, type = "PRt",
+                                Rothman_t = c(0.25, 0.5)),
+               paste0("PRt.", 1:2))
+  expect_named(null_var_Sobolev(n = 10, p = 2, type = c("Rothman", "PRt"),
+                                Rothman_t = c(0.25, 0.5)),
+               c(paste0("Rothman.", 1:2), paste0("PRt.", 1:2)))
+  expect_named(null_var_Sobolev(n = 10, p = 2, type = "Pycke_q",
+                                Pycke_q = c(0.25, 0.5)),
+               paste0("Pycke_q.", 1:2))
+  vk2 <- rbind(c(1, 0.5, 0.25), c(0, 0, 1))
+  expect_equal(null_var(n = 10, p = 3, type = "Sobolev", Sobolev_vk2 = vk2),
+               c(null_var(n = 10, p = 3, type = "Sobolev",
+                          Sobolev_vk2 = vk2[1, ]),
+                 null_var(n = 10, p = 3, type = "Sobolev",
+                          Sobolev_vk2 = vk2[2, ])))
+
+  # Parameters of other statistics are ignored
+  expect_length(null_var_Sobolev(n = 10, p = 3, type = "PCvM",
+                                 Poisson_rho = rho), 1)
+
+})
+
+test_that("null_var_Sobolev edge cases, errors, and warnings", {
+
+  # Stereo: not defined for p = 2 and infinite variance for p = 3
+  expect_error(null_var_Sobolev(n = n, p = 2, type = "Stereo"),
+               "not Sobolev statistic")
+  expect_equal(null_var(n = n, p = 3, type = "Stereo",
+                        Stereo_a = c(-1, 0, 1)), rep(Inf, 3))
+
+  # Types must be Sobolev statistics for the dimension
+  expect_error(null_var_Sobolev(n = n, p = 3, type = "Rayleigh"),
+               "\"Rayleigh\" not Sobolev statistic")
+  expect_error(null_var_Sobolev(n = n, p = 3, type = c("PCvM", "Watson")),
+               "\"Watson\" not Sobolev statistic")
+  expect_error(null_var_Sobolev(n = n, p = 3, type = c("Bingham", "Watson")),
+               "\"Bingham\", \"Watson\" not Sobolev statistic")
+
+  # Zero variance for degenerate kernels and n = 1
+  expect_equal(null_var(n = n, p = 3, type = "Softmax", Softmax_kappa = 0), 0)
+  expect_equal(null_var(n = 1, p = 3, type = "PCvM"), 0)
+
+  # Warning if the series has not converged
+  expect_warning(null_var_Sobolev(n = n, p = 4, type = "Stereo", K_max = 20),
+                 "may not have converged")
+  expect_no_warning(null_var_Sobolev(n = n, p = 3, type = "Poisson",
+                                     Poisson_rho = 0.9))
 
 })
 

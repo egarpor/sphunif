@@ -28,8 +28,7 @@ cutoff_locdev(p, K_max = 10000, thre = 0.001, type, Rothman_t = 1/3,
 contains \eqn{S^{p-1}}.}
 
 \item{uk}{coefficients \eqn{u_{k, p}} associated to the indexes
-\code{1:length(uk)} (if \code{K_start = 1}) or \code{0:(length(uk)-1)}
-(if \code{K_start = 0}), a vector.}
+\code{1:length(uk)}, a vector.}
 
 \item{f}{angular function defined on \eqn{[-1, 1]}. Must be vectorized.}
 
@@ -37,8 +36,8 @@ contains \eqn{S^{p-1}}.}
 Gauss--Legendre quadrature} for computing the Gegenbauer coefficients.
 Defaults to \code{320}.}
 
-\item{x}{locations in \eqn{S^{p-1}} to evaluate the density. Either a
-matrix of size \code{c(nx, p)} or a vector of length \code{p}. Normalized
+\item{x}{locations in \eqn{\mathcal{S}^{p-1}} to evaluate the density. Either
+a matrix of size \code{c(nx, p)} or a vector of length \code{p}. Normalized
 internally if required (with a \code{warning} message).}
 
 \item{mu}{a unit norm vector of size \code{p} giving the axis of rotational

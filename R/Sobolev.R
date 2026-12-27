@@ -2,9 +2,9 @@
 
 #' @title Asymptotic distributions of Sobolev statistics of spherical uniformity
 #'
-#' @description Approximated density, distribution, and quantile functions, and
-#' variance for the asymptotic null distributions of Sobolev statistics of
-#' uniformity on \eqn{S^{p-1}:=\{{\bf x}\in R^p:||{\bf x}||=1\}}{S^{p-1}:=
+#' @description Approximated density, distribution, and quantile functions for
+#' the asymptotic null distributions of Sobolev statistics of uniformity
+#' on \eqn{S^{p-1}:=\{{\bf x}\in R^p:||{\bf x}||=1\}}{S^{p-1}:=
 #' \{x\in R^p:||x||=1\}}. These asymptotic distributions are infinite
 #' weighted sums of (central) chi squared random variables:
 #' \deqn{\sum_{k = 1}^\infty v_k^2 \chi^2_{d_{p, k}},}
@@ -23,10 +23,6 @@
 #' or quantile functions). Defaults to \code{"I"}.
 #' @param K_max integer giving the truncation of the series that compute the
 #' asymptotic p-value of a Sobolev test. Defaults to \code{1e3}.
-#' @param K_start either \code{0} or \code{1}, giving the order of the first
-#' coefficient of the series that compute the asymptotic p-value of a Sobolev
-#' test. If equals \code{0}, the bias coefficient is included.
-#' Defaults to \code{1}.
 #' @param thre error threshold for the tail probability given by the
 #' the first terms of the truncated series of a Sobolev test. Defaults to
 #' \code{1e-3}.
@@ -34,9 +30,6 @@
 #' \code{\link{avail_cir_tests}} and \code{\link{avail_sph_tests}}.
 #' @param log compute the logarithm of \eqn{d_{p,k}}? Defaults to
 #' \code{FALSE}.
-#' @param lambda_grid a single parameter or vector of parameters for the
-#' statistic. (See \code{Poisson_rho}, \code{Softmax_kappa}, or \code{Stereo_a}
-#' for additional requirements).
 #' @param verbose output information about the truncation? Defaults to
 #' \code{TRUE}.
 #' @inheritParams unif_stat
@@ -56,8 +49,6 @@
 #'   \item \code{p_Sobolev}: distribution function evaluated at \code{x},
 #'   a vector.
 #'   \item \code{q_Sobolev}: quantile function evaluated at \code{u}, a vector.
-#'   \item \code{null_var_Sobolev}: variance of Sobolev statistic of sample size
-#'   \code{n} and parameter(s) \code{lambda_grid}.
 #' }
 #' @details
 #' The truncation of \eqn{\sum_{k = 1}^\infty v_k^2 \chi^2_{d_{p, k}}} is
@@ -133,17 +124,6 @@
 #' sapply(p, function(p) length(weights_dfs_Sobolev(p = p, type = "PCvM")$dfs))
 #' sapply(p, function(p) length(weights_dfs_Sobolev(p = p, type = "PRt")$dfs))
 #' sapply(p, function(p) length(weights_dfs_Sobolev(p = p, type = "PAD")$dfs))
-#'
-#' # Variance
-#' n <- 100
-#' p <- 4
-#' (var_Poisson <- null_var_Sobolev(n = n, p = p, type = "Poisson", K_max = 200,
-#'                                  lambda_grid = seq(0.1, 0.9, 0.1)))
-#' (var_Softmax <- null_var_Sobolev(n = n, p = p, type = "Softmax", K_max = 20,
-#'                                  lambda_grid = c(0.1, 1, 5)))
-#' (var_Stereo <- null_var_Sobolev(n = n, p = p, type = "Stereo",
-#'                                 lambda_grid = seq(-1, 1, 0.25)))
-#'
 #' }
 #' @name Sobolev
 
@@ -168,38 +148,31 @@ d_p_k <- function(p, k, log = FALSE) {
 }
 
 
+# Sobolev statistics with weights available in weights_dfs_Sobolev():
+# circular-specific statistics (p = 2) and statistics for arbitrary dimension
+# p. Used by weights_dfs_Sobolev() and null_var_Sobolev()
+type_Sobolev_2 <- c("Watson", "Rothman", "Hermans_Rasson", "Pycke_q")
+type_Sobolev_p <- c("Ajne", "Gine_Gn", "Gine_Fn", "Bakshaev", "Riesz",
+                    "PCvM", "PAD", "PRt", "Poisson", "Softmax", "Stein",
+                    "Stereo", "Sobolev")
+
+
 #' @rdname Sobolev
 #' @export
 weights_dfs_Sobolev <- function(p, K_max = 1e3, thre = 1e-3, type,
                                 Poisson_rho = 0.5, Pycke_q = 0.5,
                                 Riesz_s = 1, Rothman_t = 1 / 3,
                                 Sobolev_vk2 = c(0, 0, 1), Softmax_kappa = 1,
-                                Stein_cf = FALSE, Stereo_a = 0, K_start = 1,
+                                Stein_cf = FALSE, Stereo_a = 0,
                                 log = FALSE, verbose = TRUE,
                                 Gauss = TRUE, N = 320, tol = 1e-6,
                                 force_positive = TRUE, x_tail = NULL) {
 
-  # Check K_start lower than K_max
-  if (K_start > 1) {
-
-    stop(paste("K_start =", K_start, "must be either 0 or 1"))
-
-  } else if (K_start >= K_max) {
-
-    stop(paste("K_max =", K_max, "must be larger than K_start = ", K_start))
-
-  }
-
   # alpha
   alpha <- 0.5 * p - 1
 
-  # Sobolev tests
-  type_Sobolev_2 <- c("Watson", "Rothman", "Hermans_Rasson", "Pycke_q")
-  type_Sobolev_p <- c("Ajne", "Gine_Gn", "Gine_Fn", "Bakshaev", "Riesz",
-                      "PCvM", "PAD", "PRt", "Poisson", "Softmax", "Stein",
-                      "Stereo", "Sobolev")
-
-  # Sobolev weights and dfs
+  # Sobolev weights and dfs (Sobolev statistics in type_Sobolev_2 and
+  # type_Sobolev_p)
   if (p == 2 && type %in% type_Sobolev_2) {
 
     if (type == "Watson") {
@@ -491,7 +464,7 @@ weights_dfs_Sobolev <- function(p, K_max = 1e3, thre = 1e-3, type,
     } else if (type == "Poisson") {
 
       # Sequence of indexes
-      k <- seq(K_start, K_max, 1)
+      k <- 1:K_max
 
       # log(b_k)
       if (p == 2) {
@@ -506,7 +479,7 @@ weights_dfs_Sobolev <- function(p, K_max = 1e3, thre = 1e-3, type,
       log_vk2 <- log_vk2 + (p - 1) * log(1 - Poisson_rho) - log(1 + Poisson_rho)
 
       # Switch from bk to vk2
-      log_vk2 <- bk_to_vk2(bk = log_vk2, p = p, log = TRUE, K_start = K_start)
+      log_vk2 <- bk_to_vk2(bk = log_vk2, p = p, log = TRUE)
 
       # log(d_{p, k})
       log_dk <- d_p_k(p = p, k = k, log = TRUE)
@@ -518,7 +491,7 @@ weights_dfs_Sobolev <- function(p, K_max = 1e3, thre = 1e-3, type,
     } else if (type == "Softmax") {
 
       # Sequence of indexes
-      k <- seq(K_start, K_max, 1)
+      k <- 1:K_max
 
       # log(b_k)
       if (p == 2) {
@@ -535,7 +508,7 @@ weights_dfs_Sobolev <- function(p, K_max = 1e3, thre = 1e-3, type,
       }
 
       # Switch from bk to vk2
-      log_vk2 <- bk_to_vk2(bk = log_vk2, p = p, log = TRUE, K_start = K_start)
+      log_vk2 <- bk_to_vk2(bk = log_vk2, p = p, log = TRUE)
 
       # log(d_{p, k})
       log_dk <- d_p_k(p = p, k = k, log = TRUE)
@@ -582,36 +555,27 @@ weights_dfs_Sobolev <- function(p, K_max = 1e3, thre = 1e-3, type,
       K_max <- K_max %/% 2
 
       # Sequence of indexes
-      k_odd <- seq_len(K_max)
-      k_even <- seq(K_start, K_max, 1)
+      k <- 1:K_max
 
       # log(v_{2 * k - 1}^2)
-      log_v2km12 <- log(2 * k_odd - 1) + log(4 * (k_odd - 1) + p) -
-        log(2 * k_odd + p - 3) + log(1 - Stereo_a)
-      log_alpha_2km1 <- 2 * (lgamma(k_odd - 0.5) + lgamma(alpha) -
-                               lgamma(k_odd + alpha - 0.5)) - log(2 * pi)
+      log_v2km12 <- log(2 * k - 1) + log(4 * (k - 1) + p) - log(2 * k + p - 3) +
+        log(1 - Stereo_a)
+      log_alpha_2km1 <- 2 * (lgamma(k - 0.5) + lgamma(alpha) -
+                               lgamma(k + alpha - 0.5)) - log(2 * pi)
 
       # log(v_{2 * k}^2)
-      log_v2k2 <- log(4 * k_even + p - 2) + log(1 + Stereo_a)
-      log_alpha_2k <- 2 * (lgamma(k_even + 0.5) + lgamma(alpha) -
-                             lgamma(k_even + 0.5 * (p - 1))) - log(2 * pi)
+      log_v2k2 <- log(4 * k + p - 2) + log(1 + Stereo_a)
+      log_alpha_2k <- 2 * (lgamma(k + 0.5) + lgamma(alpha) -
+                             lgamma(k + 0.5 * (p - 1))) - log(2 * pi)
 
       # log(b_k)
-      if (K_start == 0) {
-        log_vk2 <- c(log_alpha_2k[1] + log_v2k2[1],
-                     rbind(log_alpha_2km1 + log_v2km12,
-                           log_alpha_2k[seq(2, length(log_alpha_2k), 1)] +
-                             log_v2k2[seq(2, length(log_alpha_2k), 1)]))
-      } else {
-        log_vk2 <- c(rbind(log_alpha_2km1 + log_v2km12,
-                           log_alpha_2k + log_v2k2))
-      }
+      log_vk2 <- c(rbind(log_alpha_2km1 + log_v2km12, log_alpha_2k + log_v2k2))
 
       # Switch from bk to vk2
-      log_vk2 <- bk_to_vk2(bk = log_vk2, p = p, log = TRUE, K_start = K_start)
+      log_vk2 <- bk_to_vk2(bk = log_vk2, p = p, log = TRUE)
 
       # log(d_{p, k})
-      log_dk <- d_p_k(p = p, k = seq(K_start, 2 * K_max, 1), log = TRUE)
+      log_dk <- d_p_k(p = p, k = 1:(2 * K_max), log = TRUE)
 
       # Log weights and dfs
       log_weights <- log_vk2
@@ -673,6 +637,7 @@ weights_dfs_Sobolev <- function(p, K_max = 1e3, thre = 1e-3, type,
   return(list("weights" = log_weights, "dfs" = log_dfs))
 
 }
+
 
 #' @rdname Sobolev
 #' @export
@@ -742,57 +707,216 @@ q_Sobolev <- function(u, p, type, method = c("I", "SW", "HBE", "MC")[1],
 
 }
 
-#' @rdname Sobolev
-#' @export
-null_var_Sobolev <- function(n, p, type, lambda_grid, K_max = 1e3,
-                             verbose = TRUE) {
 
-  # Check existence of Stereo depending on dimension
-  if (type == "Stereo") {
+#' @title Null variance of Sobolev statistics
+#'
+#' @description Exact variance under uniformity of a Sobolev statistic
+#' \eqn{T_n} of uniformity on \eqn{S^{p-1}}, for a sample of size \eqn{n}, as
+#' computed by \code{\link{unif_stat}}. If the asymptotic null distribution of
+#' \eqn{T_n} is \eqn{\sum_{k = 1}^\infty v_k^2 \chi^2_{d_{p, k}}} (see
+#' \code{\link{Sobolev}}), then
+#' \deqn{\mathrm{Var}_{H_0}[T_n] =
+#' \frac{2(n - 1)}{n} \mathrm{Var}_{H_0}[\psi({\bf X}_1'{\bf X}_2)] =
+#' \frac{2(n - 1)}{n} \sum_{k = 1}^\infty d_{p, k} v_k^4,}{
+#' Var_H0[T_n] = 2 (n - 1) / n Var_H0[\psi(X_1'X_2)] =
+#' 2 (n - 1) / n \sum_{k = 1}^\infty d_{p, k} v_k^4,}
+#' where \eqn{\psi} is the kernel of the statistic (Proposition 4 in
+#' Fernández-de-Marcos and García-Portugués (2023)). The series is truncated
+#' at \code{K_max} terms.
+#'
+#' @param n sample size(s), a vector.
+#' @param p ambient dimension of \eqn{S^{p-1}}, \eqn{p \ge 2}.
+#' @param type names of the Sobolev statistics, using the naming of
+#' \code{\link{avail_cir_tests}} and \code{\link{avail_sph_tests}}. Must
+#' be statistics supported by \code{\link{weights_dfs_Sobolev}} for the
+#' dimension \code{p}. If \code{"all"} (default), all the Sobolev statistics
+#' available for \code{p} are considered.
+#' @param K_max truncation of the series. Defaults to \code{1e3}. For
+#' \code{type = "Stein"}, \code{Stein_K} is used instead, as in
+#' \code{\link{unif_stat}}.
+#' @param tol_conv relative tolerance for the convergence of the series: a
+#' warning is issued if the terms from \code{K_max / 2} to \code{K_max} add
+#' more than \code{tol_conv} times the sum. Defaults to \code{1e-2}.
+#' @param verbose output information about the truncation? Defaults to
+#' \code{FALSE}.
+#' @inheritParams unif_stat
+#' @details As in \code{\link{unif_stat}}, the test-specific parameters are
+#' vectorized: \code{Poisson_rho}, \code{Pycke_q}, \code{Riesz_s},
+#' \code{Rothman_t} (\code{"Rothman"} and \code{"PRt"}), \code{Softmax_kappa},
+#' \code{Stereo_a}, and the rows of \code{Sobolev_vk2}.
+#'
+#' For the Softmax statistic, the closed form
+#' \eqn{\mathrm{Var}_{H_0}[\psi] = b_{0, p}(\psi(\cdot; 2\kappa)) -
+#' b_{0, p}^2(\psi(\cdot; \kappa))}{Var_H0[\psi] =
+#' b_{0, p}(\psi(.; 2\kappa)) - b_{0, p}(\psi(.; \kappa))^2} is used.
+#' 
+#' For \code{type = "Stereo"} and \code{p = 3} the variance is not finite and
+#' \code{Inf} is returned.
+#' @return A named vector with the variances if \code{length(n) == 1};
+#' otherwise a matrix with rows for each \code{n}.
+#' There is an entry (or column) for each \code{type} and each
+#' value of its test-specific parameter, named as the columns returned by
+#' \code{\link{unif_stat}}.
+#' @references
+#' Fernández-de-Marcos, A. and García-Portugués, E. (2023) On new omnibus tests
+#' of uniformity on the hypersphere. \emph{Test}, 32(4):1508--1529.
+#' \doi{10.1007/s11749-023-00882-x}
+#' @keywords internal
+null_var_Sobolev <- function(n, p, type = "all", K_max = 1e3,
+                             Poisson_rho = 0.5,
+                             Pycke_q = 0.5, Riesz_s = 1, Rothman_t = 1 / 3,
+                             Sobolev_vk2 = c(0, 0, 1), Softmax_kappa = 1,
+                             Stein_K = 10, Stein_cf = FALSE, Stereo_a = 0,
+                             tol_conv = 1e-2, verbose = FALSE) {
 
-    if (p == 2) {
+  # Sobolev statistics for the dimension p (type_Sobolev_p, and
+  # type_Sobolev_2 if p = 2) available in unif_stat(), in the order of
+  # avail_*_tests
+  if (p == 2) {
 
-      stop(paste0("'Stereo' statistic is not defined when p = 2."))
+    avail <- avail_cir_tests
+    type_Sobolev <- c(type_Sobolev_p, type_Sobolev_2)
 
-    } else if (p == 3) {
+  } else {
 
-      stop(paste0("Variance of \'Stereo\' statistic under uniformity ",
-                  "(H_0) is not finite when p = 3. If using it as input of ",
-                  "unif_test_cv(), set \"rep(1, length(lambda_grid))\" as ",
-                  "null_variance in order not to account it in the ",
-                  "q-score function."))
+    avail <- avail_sph_tests
+    type_Sobolev <- type_Sobolev_p
+
+  }
+  type_Sobolev <- avail[avail %in% type_Sobolev]
+
+  # Check type
+  if (identical(type, "all")) {
+
+    type <- type_Sobolev
+
+  }
+  type <- unique(type)
+  wrong_type <- !(type %in% type_Sobolev)
+  if (any(wrong_type)) {
+
+    stop(paste0("\"", paste(type[wrong_type], collapse = "\", \""),
+                "\" not Sobolev statistic(s) for p = ", p, ". Must be in: \"",
+                paste(type_Sobolev, collapse = "\", \""), "\"."))
+
+  }
+
+  # Variance of the kernel under H_0, Var_H0[psi] = sum_k d_{p, k} v_k^4, for
+  # each statistic and value of its parameter
+  var_psi <- lapply(type, function(t) {
+
+    # Test-specific parameter over which the variance is vectorized
+    param_name <- switch(t, "Poisson" = "Poisson_rho", "Pycke_q" = "Pycke_q",
+                         "Riesz" = "Riesz_s", "Rothman" = "Rothman_t",
+                         "PRt" = "Rothman_t", "Sobolev" = "Sobolev_vk2",
+                         "Softmax" = "Softmax_kappa", "Stereo" = "Stereo_a",
+                         NULL)
+    if (is.null(param_name)) {
+
+      params <- list(NULL)
+
+    } else if (param_name == "Sobolev_vk2") {
+
+      vk2 <- rbind(Sobolev_vk2)
+      params <- lapply(seq_len(nrow(vk2)), function(i) vk2[i, ])
+
+    } else {
+
+      params <- as.list(get(x = param_name))
 
     }
+
+    v <- vapply(params, function(lambda) {
+
+      # Infinite variance of Stereo for p = 3
+      if (t == "Stereo" && p == 3) {
+
+        return(Inf)
+
+      }
+
+      # Closed form for Softmax: psi^2(.; kappa) = psi(.; 2 * kappa),
+      # hence Var_H0[psi] = b_0(psi(2 * kappa)) - b_0(psi(kappa))^2
+      if (t == "Softmax") {
+
+        return(b0_Softmax(kappa = 2 * lambda, p = p) -
+                 b0_Softmax(kappa = lambda, p = p)^2)
+
+      }
+
+      # Weights v_k^2 and dfs d_{p, k} (log scale, no truncation)
+      args <- list(p = p, K_max = ifelse(t == "Stein", Stein_K, K_max),
+                   thre = 0, type = t, Stein_cf = Stein_cf, log = TRUE,
+                   verbose = verbose)
+      if (!is.null(param_name)) {
+
+        args[[param_name]] <- lambda
+
+      }
+      log_wd <- do.call(what = weights_dfs_Sobolev, args = args)
+      terms <- exp(log_wd$dfs + 2 * log_wd$weights)
+      var_sum <- sum(terms)
+
+      # Convergence of the series (not for the finite Sobolev statistics)
+      if (!(t %in% c("Sobolev", "Stein")) && var_sum > 0) {
+
+        K <- length(terms)
+        tail <- sum(terms[seq(K %/% 2 + 1, K)])
+        if (tail > tol_conv * var_sum) {
+
+          warning(paste0("The series of the null variance of \"", t,
+                         "\" may not have converged with K_max = ", K_max,
+                         ": the last half of the terms adds ",
+                         sprintf("%.2e", tail / var_sum), " of the sum. ",
+                         "Increase K_max."))
+
+        }
+
+      }
+      return(var_sum)
+
+    }, numeric(1))
+
+    # Names as in unif_stat(): "t" or "t.1", "t.2", ...
+    names(v) <- if (length(v) == 1) t else paste0(t, ".", seq_along(v))
+    return(v)
+
+  })
+  var_psi <- unlist(var_psi)
+
+  # Variance of T_n
+  if (length(n) == 1) {
+
+    var_Tn <- 2 * (n - 1) / n * var_psi
+
+  } else {
+
+    var_Tn <- outer(2 * (n - 1) / n, var_psi)
+    rownames(var_Tn) <- n
+
   }
+  return(var_Tn)
 
-  b0 <- numeric(length(lambda_grid))
-  b0_sq <- numeric(length(lambda_grid))
-  for (i in seq_along(lambda_grid)) {
+}
 
-    lambda <- lambda_grid[i]
 
-    # Gegenbauer coefficients
-    bk <- vk2_to_bk(weights_dfs_Sobolev(p = p, K_max = K_max, K_start = 0,
-                                        type = type, Poisson_rho = lambda,
-                                        Softmax_kappa = lambda,
-                                        Stereo_a = lambda,
-                                        verbose = verbose)$weights,
-                    p = p, K_start = 0)
+# Expectation under uniformity of the Softmax kernel
+# psi(theta; kappa) = exp(kappa * (cos(theta) - 1)) on S^{p-1}, as in
+# sph_stat_Softmax(), for a concentration kappa >= 0
+b0_Softmax <- function(kappa, p) {
 
-    # Normalizing constants (required for both cases)
-    c_kp <- Gegen_coefs(k = seq_along(bk) - 1, p = p, only_const = TRUE)
+  if (kappa == 0) {
 
-    # Kernel bias coefficient
-    b0[i] <- bk[1]
-
-    # Bias of squared kernel coefficient
-    b0_sq[i] <- Gegen_norm(coefs = bk, k = seq(0, K_max, 1), p = p,
-                           c_kp = c_kp)^2 * (rotasym::w_p(p - 1)
-                                             / rotasym::w_p(p))
+    return(1)
 
   }
+  b0 <- besselI(x = kappa, nu = 0.5 * p - 1, expon.scaled = TRUE)
+  if (p > 2) {
 
-  return(2 * (n - 1) / n * (b0_sq - b0^2))
+    b0 <- b0 * (2 / kappa)^(0.5 * p - 1) * gamma(0.5 * p)
+
+  }
+  return(b0)
 
 }
 
@@ -914,22 +1038,16 @@ cir_stat_Sobolev <- function(Theta, Psi_in_Theta = FALSE, vk2 = c(0, 0, 1)) {
 #' For \eqn{p = 2}, the factor \eqn{(1 + 2k / (p - 2))} is replaced by \eqn{2}.
 #'
 #' @param bk coefficients \eqn{b_{k, p}} associated to the indexes
-#' \code{1:length(bk)} (if \code{K_start = 1}) or \code{0:(length(bk)-1)} (if
-#' \code{K_start = 0}), a vector.
+#' \code{1:length(bk)}, a vector.
 #' @param vk2 \bold{squared} coefficients \eqn{v_{k, p}^2} associated to the
-#' indexes  \code{1:length(vk2)} (if \code{K_start = 1}) or
-#' \code{0:(length(vk2)-1)} (if \code{K_start = 0}), a vector.
+#' indexes \code{1:length(vk2)}, a vector.
 #' @param uk coefficients \eqn{u_{k, p}} associated to the indexes
-#' \code{1:length(uk)} (if \code{K_start = 1}) or \code{0:(length(uk)-1)}
-#' (if \code{K_start = 0}), a vector.
+#' \code{1:length(uk)}, a vector.
 #' @inheritParams r_unif_sph
 #' @param signs signs of the coefficients \eqn{u_{k, p}}, a vector of the
 #' same size as \code{vk2} or \code{bk}, or a scalar. Defaults to \code{1}.
 #' @param log do operations in log scale (log-in, log-out)? Defaults to
 #' \code{FALSE}.
-#' @param K_start either \code{0} or \code{1}, giving the order \eqn{k} of the
-#'  first coefficient in \eqn{b_{k,p}}, \eqn{v^2_{k,p}}, and \eqn{u_{k,p}}.
-#' Defaults to \code{1}.
 #' @return The corresponding vectors of coefficients \code{vk2}, \code{bk}, or
 #' \code{uk}, depending on the call.
 #' @details
@@ -964,41 +1082,21 @@ cir_stat_Sobolev <- function(Theta, Psi_in_Theta = FALSE, vk2 = c(0, 0, 1)) {
 
 #' @rdname Sobolev_coefs
 #' @export
-bk_to_vk2 <- function(bk, p, log = FALSE, K_start = 1) {
+bk_to_vk2 <- function(bk, p, log = FALSE) {
 
   # Check dimension
   p <- as.integer(p)
   stopifnot(p >= 2)
 
-  # Check K_start
-  stopifnot(K_start %in% c(0, 1))
-
   # Compute k
   if (is.matrix(bk)) {
 
-    if (K_start == 1) {
-
-      k <- matrix(seq_len(ncol(bk)), nrow = nrow(bk), ncol = ncol(bk),
+    k <- matrix(seq_len(ncol(bk)), nrow = nrow(bk), ncol = ncol(bk),
                 byrow = TRUE)
-
-    } else {
-
-      k <- matrix(seq_len(ncol(bk)) - 1, nrow = nrow(bk), ncol = ncol(bk),
-                  byrow = TRUE)
-
-    }
 
   } else {
 
-    if (K_start == 1) {
-
-      k <- seq_along(bk)
-
-    } else {
-
-      k <- seq_along(bk) - 1
-
-    }
+    k <- seq_along(bk)
 
   }
 
@@ -1034,7 +1132,7 @@ bk_to_vk2 <- function(bk, p, log = FALSE, K_start = 1) {
 
 #' @rdname Sobolev_coefs
 #' @export
-bk_to_uk <- function(bk, p, signs = 1, K_start = 1) {
+bk_to_uk <- function(bk, p, signs = 1) {
 
   # Check dimension
   p <- as.integer(p)
@@ -1043,35 +1141,15 @@ bk_to_uk <- function(bk, p, signs = 1, K_start = 1) {
   # Check signs
   stopifnot(length(signs) %in% c(1, length(bk)))
 
-  # Check K_start
-  stopifnot(K_start %in% c(0, 1))
-
   # Compute k
   if (is.matrix(bk)) {
 
-    if (K_start == 1) {
-
-      k <- matrix(seq_len(ncol(bk)), nrow = nrow(bk), ncol = ncol(bk),
-                  byrow = TRUE)
-
-    } else {
-
-      k <- matrix(seq_len(ncol(bk)) - 1, nrow = nrow(bk), ncol = ncol(bk),
-                  byrow = TRUE)
-
-    }
+    k <- matrix(seq_len(ncol(bk)), nrow = nrow(bk), ncol = ncol(bk),
+                byrow = TRUE)
 
   } else {
 
-    if (K_start == 1) {
-
-      k <- seq_along(bk)
-
-    } else {
-
-      k <- seq_along(bk) - 1
-
-    }
+    k <- seq_along(bk)
 
   }
 
@@ -1091,41 +1169,21 @@ bk_to_uk <- function(bk, p, signs = 1, K_start = 1) {
 
 #' @rdname Sobolev_coefs
 #' @export
-vk2_to_bk <- function(vk2, p, log = FALSE, K_start = 1) {
+vk2_to_bk <- function(vk2, p, log = FALSE) {
 
   # Check dimension
   p <- as.integer(p)
   stopifnot(p >= 2)
 
-  # Check K_start
-  stopifnot(K_start %in% c(0, 1))
-
   # Compute k
   if (is.matrix(vk2)) {
 
-    if (K_start == 1) {
-
-      k <- matrix(seq_len(ncol(vk2)), nrow = nrow(vk2), ncol = ncol(vk2),
-                  byrow = TRUE)
-
-    } else {
-
-      k <- matrix(seq_len(ncol(vk2)) - 1, nrow = nrow(vk2), ncol = ncol(vk2),
-                  byrow = TRUE)
-
-    }
+    k <- matrix(seq_len(ncol(vk2)), nrow = nrow(vk2), ncol = ncol(vk2),
+                byrow = TRUE)
 
   } else {
 
-    if (K_start == 1) {
-
-      k <- seq_along(vk2)
-
-    } else {
-
-      k <- seq_along(vk2) - 1
-
-    }
+    k <- seq_along(vk2)
 
   }
 
@@ -1161,7 +1219,7 @@ vk2_to_bk <- function(vk2, p, log = FALSE, K_start = 1) {
 
 #' @rdname Sobolev_coefs
 #' @export
-vk2_to_uk <- function(vk2, p, signs = 1, K_start = 1) {
+vk2_to_uk <- function(vk2, p, signs = 1) {
 
   # Check dimension
   p <- as.integer(p)
@@ -1170,35 +1228,15 @@ vk2_to_uk <- function(vk2, p, signs = 1, K_start = 1) {
   # Check signs
   stopifnot(length(signs) %in% c(1, length(vk2)))
 
-  # Check K_start
-  stopifnot(K_start %in% c(0, 1))
-
   # Compute k
   if (is.matrix(vk2)) {
 
-    if (K_start == 1) {
-
-      k <- matrix(seq_len(ncol(vk2)), nrow = nrow(vk2), ncol = ncol(vk2),
-                  byrow = TRUE)
-
-    } else {
-
-      k <- matrix(seq_len(ncol(vk2)) - 1, nrow = nrow(vk2), ncol = ncol(vk2),
-                  byrow = TRUE)
-
-    }
+    k <- matrix(seq_len(ncol(vk2)), nrow = nrow(vk2), ncol = ncol(vk2),
+                byrow = TRUE)
 
   } else {
 
-    if (K_start == 1) {
-
-      k <- seq_along(vk2)
-
-    } else {
-
-      k <- seq_along(vk2) - 1
-
-    }
+    k <- seq_along(vk2)
 
   }
 
@@ -1218,41 +1256,21 @@ vk2_to_uk <- function(vk2, p, signs = 1, K_start = 1) {
 
 #' @rdname Sobolev_coefs
 #' @export
-uk_to_vk2 <- function(uk, p, K_start = 1) {
+uk_to_vk2 <- function(uk, p) {
 
   # Check dimension
   p <- as.integer(p)
   stopifnot(p >= 2)
 
-  # Check K_start
-  stopifnot(K_start %in% c(0, 1))
-
   # Compute k
   if (is.matrix(uk)) {
 
-    if (K_start == 1) {
-
-      k <- matrix(seq_len(ncol(uk)), nrow = nrow(uk), ncol = ncol(uk),
-                  byrow = TRUE)
-
-    } else {
-
-      k <- matrix(seq_len(ncol(uk)) - 1, nrow = nrow(uk), ncol = ncol(uk),
-                  byrow = TRUE)
-
-    }
+    k <- matrix(seq_len(ncol(uk)), nrow = nrow(uk), ncol = ncol(uk),
+                byrow = TRUE)
 
   } else {
 
-    if (K_start == 1) {
-
-      k <- seq_along(uk)
-
-    } else {
-
-      k <- seq_along(uk) - 1
-
-    }
+    k <- seq_along(uk)
 
   }
 
@@ -1272,41 +1290,21 @@ uk_to_vk2 <- function(uk, p, K_start = 1) {
 
 #' @rdname Sobolev_coefs
 #' @export
-uk_to_bk <- function(uk, p, K_start = 1) {
+uk_to_bk <- function(uk, p) {
 
   # Check dimension
   p <- as.integer(p)
   stopifnot(p >= 2)
 
-  # Check K_start
-  stopifnot(K_start %in% c(0, 1))
-
   # Compute k
   if (is.matrix(uk)) {
 
-    if (K_start == 1) {
-
-      k <- matrix(seq_len(ncol(uk)), nrow = nrow(uk), ncol = ncol(uk),
-                  byrow = TRUE)
-
-    } else {
-
-      k <- matrix(seq_len(ncol(uk)) - 1, nrow = nrow(uk), ncol = ncol(uk),
-                  byrow = TRUE)
-
-    }
+    k <- matrix(seq_len(ncol(uk)), nrow = nrow(uk), ncol = ncol(uk),
+                byrow = TRUE)
 
   } else {
 
-    if (K_start == 1) {
-
-      k <- seq_along(uk)
-
-    } else {
-
-      k <- seq_along(uk) - 1
-
-    }
+    k <- seq_along(uk)
 
   }
 

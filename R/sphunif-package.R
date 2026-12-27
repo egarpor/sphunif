@@ -52,7 +52,7 @@
 #' @import Rcpp
 #' @importFrom graphics abline legend lines par segments
 #' @importFrom stats approxfun dchisq dgamma integrate na.omit nlm pchisq pgamma
-#' qchisq qgamma quantile rbeta rchisq runif splinefun uniroot
+#'  qchisq qgamma quantile rbeta rchisq runif splinefun uniroot
 #' @importFrom utils capture.output
 #' @useDynLib sphunif
 #' @aliases sphunif sphunif-package

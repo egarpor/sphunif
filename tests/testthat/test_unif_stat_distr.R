@@ -96,11 +96,7 @@ test_that("Warnings in edge cases", {
 
 test_that("Coherency of unif_stat_distr() vs. p_Sobolev()", {
 
-  # Sobolev tests
-  type_Sobolev_2 <- c("Watson", "Rothman", "Hermans_Rasson", "Pycke_q")
-  type_Sobolev_p <- c("Ajne", "Gine_Gn", "Gine_Fn", "Bakshaev", "Riesz",
-                      "PCvM", "PAD", "PRt", "Poisson", "Softmax",
-                      "Stein", "Stereo", "Sobolev")
+  # Sobolev tests: internal type_Sobolev_2 and type_Sobolev_p
 
   x <- c(0, 0.1, 0.5, 2, 5)
   tail_asymp_p2 <- unif_stat_distr(x = x, p = 2, n = 0,

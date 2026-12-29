@@ -10,7 +10,8 @@ unif_test(data, type = "all", p_value = "asymp", alpha = c(0.1, 0.05,
   CJ12_beta = 0, CJ12_reg = 3, cov_a = 2 * pi, Cressie_t = 1/3,
   K_CCF09 = 25, Poisson_rho = 0.5, Pycke_q = 0.5, Rayleigh_m = 1,
   Riesz_s = 1, Rothman_t = 1/3, Sobolev_vk2 = c(0, 0, 1),
-  Softmax_kappa = 1, Stein_K = 10, Stein_cf = FALSE, Stereo_a = 0, ...)
+  Softmax_kappa = 1, Stein_K = 10, Stein_cf = FALSE, Stereo_a = 0,
+  tune = FALSE, K_fold = 10, folds = NULL, null_variance = NULL, ...)
 }
 \arguments{
 \item{data}{sample to perform the test. A matrix of size \code{c(n, p)}
@@ -38,7 +39,8 @@ If \code{type = "all"} (default), then \code{type} is set as
 employing the approximation by Monte Carlo of the exact null distribution,
 \code{"asymp"} (default) for the use of the asymptotic/exact null
 distribution (if available), or \code{"crit_val"} for approximation by means
-of the table of critical values \code{crit_val}.}
+of the table of critical values \code{crit_val}. If \code{tune = TRUE} and
+some test is tuned, only \code{"asymp"} and \code{"MC"} are supported.}
 
 \item{alpha}{vector with significance levels. Defaults to
 \code{c(0.10, 0.05, 0.01)}.}
@@ -48,19 +50,28 @@ distribution when \code{approx = "MC"}. Also, number of Monte Carlo samples
 for approximating the asymptotic distributions based on weighted sums of chi
 squared random variables. Defaults to \code{1e4}.}
 
-\item{stats_MC}{a data frame of size \code{c(M, length(type))}, with column
-names containing the character vector \code{type}, that results from
-extracting \code{$stats_MC} from a call to \code{\link{unif_stat_MC}}. If
-provided, the computation of Monte Carlo statistics when \code{approx = "MC"}
-is skipped. \code{stats_MC} is checked internally to see if it is sorted.
-Internally computed if \code{NULL} (default).}
+\item{stats_MC}{Monte Carlo statistics under the null hypothesis, to skip
+their computation if \code{p_value = "MC"}. Either a data frame of size
+\code{c(M, length(type))}, with column names containing the character
+vector \code{type}, that results from extracting \code{$stats_MC} from a
+call to \code{\link{unif_stat_MC}} with sample size \code{n}, or a list of
+such data frames named by their sample sizes. If \code{tune = TRUE}, the
+\eqn{K}-fold tests need the sample sizes
+\eqn{n-|\mathcal{S}_k|}{n - |S_k|}, with the columns of
+\code{\link{unif_stat_MC}} for the grids of parameters (e.g.,
+\code{"Poisson.1"}, \code{"Poisson.2"}, ...), and the fixed-parameter tests
+need \code{n}. A data frame is then only allowed if all the tests are
+\eqn{K}-fold tests: it is used for all the sample sizes
+\eqn{n-|\mathcal{S}_k|}{n - |S_k|}, with a message, or with a warning if
+they are different. Internally computed if \code{NULL} (default).}
 
 \item{crit_val}{table with critical values for the tests, to be used if
 \code{p_value = "crit_val"}. A data frame, with column names containing the
 character vector \code{type} and rows corresponding to the significance
 levels \code{alpha}, that results from extracting \code{$crit_val_MC} from
 a call to \code{\link{unif_stat_MC}}. Internally computed if
-\code{NULL} (default).}
+\code{NULL} (default). Not supported for the tuned tests if
+\code{tune = TRUE}.}
 
 \item{data_sorted}{is the circular data sorted? If \code{TRUE}, certain
 statistics are faster to compute. Defaults to \code{FALSE}.}
@@ -127,6 +138,37 @@ function).}
 \item{Stereo_a}{\eqn{a} parameter for the Stereo test, a real in
 \eqn{[-1, 1]}. Defaults to \code{0}.}
 
+\item{tune}{use the \eqn{K}-fold data-driven procedure to select the
+parameter of the tunable tests (\code{"Poisson"}, \code{"Softmax"}, and
+\code{"Stereo"})? If \code{TRUE}, the vectors \code{Poisson_rho},
+\code{Softmax_kappa}, and \code{Stereo_a} are the grids of candidate
+parameters (the default grids given in the details are used if they are
+not given), and the remaining tests in \code{type} are performed with fixed
+parameters. A tunable test with a grid of length one is also performed with
+that fixed parameter on the whole sample, with a message (also given if no
+test in \code{type} is tunable). Requires
+\code{p_value = "asymp"} or \code{p_value = "MC"} if some test is tuned.
+Defaults to \code{FALSE}. See details.}
+
+\item{K_fold}{number of folds \eqn{K} of (roughly) equal sizes in which the
+sample is split if \code{tune = TRUE}. Must satisfy \eqn{2\le K\le n/2}.
+Defaults to \code{10}.}
+
+\item{folds}{optional list of length \eqn{K} with the indexes of the
+observations in each fold, a partition of \code{1:n}. If given,
+\code{K_fold} is set to \code{length(folds)}. Defaults to \code{NULL}
+(random folds).}
+
+\item{null_variance}{optional named list with the null variances of the
+tunable statistics for their grids of parameters, to avoid their
+computation (e.g., in simulations). Each element is either a vector, used
+for all folds, or a matrix whose rows correspond to the fold sizes (in its
+rownames, which must contain all of them) and whose columns correspond to
+the grid. The (col)names of the grid, if not \code{NULL}, must be
+\code{"Poisson.1"}, \code{"Poisson.2"}, ... (or \code{"Poisson"} for a
+grid of length one), and analogously for the other statistics. Defaults to
+\code{NULL} (computed internally).}
+
 \item{...}{If \code{p_value = "MC"} or \code{p_value = "crit_val"}, optional
 performance parameters to be passed to \code{\link{unif_stat_MC}}:
 \code{chunks}, \code{cores}, and \code{seed}. If \code{p_value = "asymp"},
@@ -153,6 +195,23 @@ If only a \bold{single test} is performed, a list with class
 }
 If \bold{several tests} are performed, a \code{type}-named list with
 entries for each test given by the above list.
+
+If \code{tune = TRUE}, the \code{htest} objects of the tuned tests contain
+instead of \code{statistic}:
+\itemize{
+  \item \code{p.value}: the Harmonic Mean P-value aggregating the \eqn{K}
+  fold p-values.
+  \item \code{fold_statistics}: the statistics on each
+  \eqn{\mathcal{S}\setminus\mathcal{S}_k}{S \ S_k}, a vector of length
+  \eqn{K}.
+  \item \code{fold_params}: the parameters selected on each fold
+  \eqn{\mathcal{S}_k}{S_k}, a vector of length \eqn{K}.
+  \item \code{fold_p.values}: the p-values of the tests on each
+  \eqn{\mathcal{S}\setminus\mathcal{S}_k}{S \ S_k}, a vector of length
+  \eqn{K}.
+  \item \code{folds}: the folds employed.
+  \item \code{param}: the grid of parameters.
+}
 }
 \description{
 Implementation of several uniformity tests on the (hyper)sphere
@@ -195,6 +254,46 @@ Carlo statistics share the same random directions.
 
 Except for \code{CCF09_dirs}, \code{K_CCF09}, and \code{CJ12_reg}, all the
 test-specific parameters are vectorized.
+
+If \code{tune = TRUE}, the parameters of the Poisson-kernel, Softmax, and
+Stereographic tests are selected with the \eqn{K}-fold procedure of
+Fernández-de-Marcos and García-Portugués (2023):
+\enumerate{
+  \item The sample \eqn{\mathcal{S}}{S} is split into \eqn{K} disjoint
+  subsamples \eqn{\mathcal{S}_1,\ldots,\mathcal{S}_K}{S_1, ..., S_K} of
+  (roughly) equal sizes (or \code{folds} is used).
+  \item For each \eqn{k}, the parameter \eqn{\hat\lambda_k} maximizing
+  \eqn{T_{|\mathcal{S}_k|}(\lambda; \mathcal{S}_k) /
+  \sqrt{\mathrm{Var}_{H_0}[T_{|\mathcal{S}_k|}(\lambda)]}}{
+  T(\lambda; S_k) / sqrt(Var_H0[T(\lambda)])} on the grid is selected, and
+  the test with parameter \eqn{\hat\lambda_k} is performed on
+  \eqn{\mathcal{S}\setminus\mathcal{S}_k}{S \ S_k}, giving the p-value
+  \eqn{p_k} (asymptotic, or Monte Carlo for sample size
+  \eqn{n-|\mathcal{S}_k|}{n - |S_k|}). For the Stereographic test with
+  \eqn{p = 3}, whose null variance is infinite, the unstandardized
+  statistic is maximized.
+  \item The p-values \eqn{p_1,\ldots,p_K} are aggregated with the
+  asymptotically exact Harmonic Mean P-value of Wilson (2019).
+}
+If not given, the grids of parameters are
+\eqn{\rho \in \{0.02, 0.04, \ldots, 0.98\}}{rho in \{0.02, 0.04, ...,
+0.98\}} for the Poisson-kernel test, \eqn{\kappa \in \{0.01, 0.1, 0.2,
+\ldots, 5, 5.2, 5.4, \ldots, 10, 11, 12, \ldots, 20, 25, 30, \ldots,
+50\}}{kappa in \{0.01, 0.1, 0.2, ..., 5, 5.2, 5.4, ..., 10, 11, 12, ..., 20,
+25, 30, ..., 50\}} for the Softmax test, and \eqn{a \in \{-1, -0.75,
+\ldots, 1\}}{a in \{-1, -0.75, ..., 1\}} for the Stereographic test.
+A grid of length one leaves nothing to select, so that test is performed
+with its fixed parameter on the whole sample (e.g., \code{type = c("Poisson",
+"Softmax")}, \code{tune = TRUE}, and \code{Softmax_kappa = 1} tunes
+\eqn{\rho} and performs the Softmax test with \eqn{\kappa = 1}). The folds
+are random: use \code{\link{set.seed}} or give \code{folds} for
+reproducibility.
+
+If \code{stats_MC} is not given, the Monte Carlo statistics of
+the \eqn{K}-fold tests are simulated once for each different sample size
+\eqn{n-|\mathcal{S}_k|}{n - |S_k|} (at most two), only for the parameters
+selected in its folds. See \code{stats_MC} to give them for all the sample
+sizes.
 
 Descriptions and references for most of the tests are available
 in García-Portugués and Verdebout (2018).
@@ -277,6 +376,22 @@ unif_test(data = samp_sph, type = "CCF09", p_value = "MC",
 unif_test(data = samp_sph, type = "CCF09", p_value = "MC",
           CCF09_dirs = samp_sph[3:4, , 1])
 
+## K-fold data-driven tuning of parameters
+
+# Tunable tests are tuned, the rest use fixed parameters
+samp_sph <- r_unif_sph(n = 50, p = 3)
+unif_test(data = samp_sph, type = c("Rayleigh", "Poisson", "Softmax"),
+          tune = TRUE, K_fold = 3, Poisson_rho = seq(0.1, 0.9, 0.2),
+          Softmax_kappa = c(0.5, 1, 5, 10), verbose = FALSE)
+
+# Given folds and Monte Carlo calibration
+folds <- split(sample(50), rep(1:3, length.out = 50))
+test <- unif_test(data = samp_sph, type = "Softmax", tune = TRUE,
+                  folds = folds, Softmax_kappa = c(0.5, 1, 5, 10),
+                  p_value = "MC", M = 1e3)
+test$fold_params
+test$fold_p.values
+
 ## Using a progress bar when p_value = "MC"
 
 # Define a progress bar
@@ -305,7 +420,15 @@ with_progress(
 }
 }
 \references{
+Fernández-de-Marcos, A. and García-Portugués, E. (2023) On new omnibus tests
+of uniformity on the hypersphere. \emph{Test}, 32(4):1508--1529.
+\doi{10.1007/s11749-023-00882-x}
+
 García-Portugués, E. and Verdebout, T. (2018) An overview of uniformity
 tests on the hypersphere. \emph{arXiv:1804.00286}.
 \doi{10.48550/arXiv.1804.00286}
+
+Wilson, D. J. (2019) The harmonic mean p-value for combining dependent
+tests. \emph{Proceedings of the National Academy of Sciences},
+116(4):1195--1200. \doi{10.1073/pnas.1814092116}
 }

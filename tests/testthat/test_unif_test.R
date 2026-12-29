@@ -112,3 +112,187 @@ test_that("Errors in edge cases", {
   expect_error(unif_test(data = X3, type = function(x) x))
 
 })
+
+## K-fold data-driven tuning (tune = TRUE):
+## shared samples and grids in helper-kfold.R
+
+test_that("tune = TRUE returns htest objects with the K-fold components", {
+
+  set.seed(9)
+  test <- quiet(unif_test(samp_kf_sph, type = "Poisson", tune = TRUE,
+                          K_fold = K_kf, Poisson_rho = grid_kf$Poisson))
+  expect_s3_class(test, "htest")
+  expect_named(test, c("p.value", "alternative", "method", "data.name",
+                       "reject", "crit_val", "param", "fold_statistics",
+                       "fold_params", "fold_p.values", "folds"))
+  expect_length(test$fold_statistics, K_kf)
+  expect_length(test$fold_params, K_kf)
+  expect_length(test$fold_p.values, K_kf)
+  expect_true(all(test$fold_params %in% grid_kf$Poisson))
+  expect_equal(test$param, list("Poisson_rho" = grid_kf$Poisson))
+  expect_match(test$method, "^Poisson-kernel test of spherical uniformity")
+  expect_match(test$method, paste0("(K-fold, K = ", K_kf, ")"),
+               fixed = TRUE)
+  expect_equal(test$data.name, "samp_kf_sph")
+  expect_output(print(test), "K-fold")
+
+})
+
+test_that("Non-tunable tests are unchanged and the order follows type", {
+
+  set.seed(10)
+  test <- quiet(unif_test(samp_kf_sph,
+                          type = c("Rayleigh", "Poisson", "PCvM"),
+                          tune = TRUE, K_fold = K_kf,
+                          Poisson_rho = grid_kf$Poisson))
+  expect_named(test, c("Rayleigh", "Poisson", "PCvM"))
+  fixed <- quiet(unif_test(samp_kf_sph, type = c("Rayleigh", "PCvM")))
+  expect_equal(test$Rayleigh, fixed$Rayleigh)
+  expect_equal(test$PCvM, fixed$PCvM)
+
+  # tune = TRUE without tunable tests gives the fixed tests, with a message
+  expect_message(test_fixed <- quiet_warn(unif_test(
+    samp_kf_sph, type = c("Rayleigh", "PCvM"), tune = TRUE)),
+    "none of the tests is tunable")
+  expect_equal(test_fixed, fixed)
+
+  # tune = FALSE (default) is unaffected by the new arguments
+  expect_equal(quiet(unif_test(samp_kf_sph, type = "Poisson", K_fold = 3,
+                               folds = list(1:20, 21:43))),
+               quiet(unif_test(samp_kf_sph, type = "Poisson")))
+
+})
+
+test_that("Several tunable tests equal the tests performed one at a time", {
+
+  set.seed(11)
+  folds <- k_fold_split(n = n_kf, K_fold = K_kf)
+  test <- quiet(unif_test(samp_kf_hyp,
+                          type = c("Poisson", "Softmax", "Stereo"),
+                          tune = TRUE, folds = folds,
+                          Poisson_rho = grid_kf$Poisson,
+                          Softmax_kappa = grid_kf$Softmax,
+                          Stereo_a = grid_kf$Stereo))
+  for (t in c("Poisson", "Softmax", "Stereo")) {
+
+    args <- list(data = samp_kf_hyp, type = t, tune = TRUE, folds = folds)
+    args[[tune_params[[t]]]] <- grid_kf[[t]]
+    test_t <- quiet(do.call(unif_test, args))
+    test_t$data.name <- test[[t]]$data.name
+    expect_equal(test[[t]], test_t)
+
+  }
+
+})
+
+test_that("type = \"all\" tunes the available tunable tests", {
+
+  set.seed(12)
+  test_cir <- quiet(unif_test(samp_kf_cir, type = "all", tune = TRUE,
+                              K_fold = K_kf,
+                              Poisson_rho = grid_kf$Poisson,
+                              Softmax_kappa = grid_kf$Softmax))
+  expect_named(test_cir, avail_cir_tests[avail_cir_tests %in%
+                                           names(test_cir)])
+  expect_true(all(c("Poisson", "Softmax") %in% names(test_cir)))
+  expect_false(is.null(test_cir$Poisson$fold_params))
+  expect_false(is.null(test_cir$Softmax$fold_params))
+  expect_null(test_cir$Rayleigh$fold_params)
+
+  # Stereo is omitted for p = 3 with p_value = "asymp"
+  test_sph <- quiet(unif_test(samp_kf_sph, type = "all", tune = TRUE,
+                              K_fold = K_kf,
+                              Poisson_rho = grid_kf$Poisson,
+                              Softmax_kappa = grid_kf$Softmax))
+  expect_false("Stereo" %in% names(test_sph))
+  expect_false(is.null(test_sph$Poisson$fold_params))
+
+})
+
+test_that("Circular data as vector, angles matrix, Cartesian matrix, and
+          array give the same K-fold test", {
+
+  folds <- split(seq_len(n_kf), rep(1:K_kf, length.out = n_kf))
+  X_cart <- Theta_to_X(samp_kf_cir)[, , 1]
+  inputs <- list(samp_kf_cir[, 1], samp_kf_cir, X_cart,
+                 array(samp_kf_cir, dim = c(n_kf, 1, 1)),
+                 array(X_cart, dim = c(n_kf, 2, 1)))
+  tests <- lapply(inputs, function(X) {
+    test <- quiet(unif_test(X, type = "Softmax", tune = TRUE, folds = folds,
+                            Softmax_kappa = grid_kf$Softmax))
+    test$data.name <- NULL
+    test
+  })
+  for (i in 2:5) expect_equal(tests[[i]], tests[[1]], tolerance = 1e-6)
+
+})
+
+test_that("Errors and warnings with tune = TRUE", {
+
+  expect_error(unif_test(samp_kf_sph, type = "Poisson", tune = TRUE,
+                         p_value = "crit_val"), "not supported")
+  # K is ambiguous (K_fold, K_max, K_CCF09), not silently ignored
+  expect_error(unif_test(samp_kf_sph, type = "Poisson", K = 3))
+  expect_error(quiet(unif_test(samp_kf_sph, type = "Poisson", tune = TRUE,
+                               K_fold = 30)))
+  expect_warning(suppressMessages(
+    unif_test(samp_kf_sph, type = c("Poisson", "Stereo"), tune = TRUE,
+              K_fold = K_kf, Poisson_rho = grid_kf$Poisson)),
+    "Omitting the following statistics")
+
+})
+
+test_that("Stereo with p = 3 can be tuned with Monte Carlo calibration", {
+
+  set.seed(13)
+  test <- unif_test(samp_kf_sph, type = "Stereo", tune = TRUE, K_fold = K_kf,
+                    Stereo_a = grid_kf$Stereo, p_value = "MC", M = 100)
+  expect_s3_class(test, "htest")
+  expect_true(all(test$fold_params %in% grid_kf$Stereo))
+  expect_true(test$p.value >= 0 && test$p.value <= 1)
+
+})
+
+test_that("Default grids are used when the grids are not given", {
+
+  set.seed(14)
+  test <- quiet(unif_test(samp_kf_cir, type = c("Poisson", "Softmax"),
+                          tune = TRUE, K_fold = K_kf))
+  expect_equal(test$Poisson$param$Poisson_rho, tune_default_grids$Poisson)
+  expect_equal(test$Softmax$param$Softmax_kappa, tune_default_grids$Softmax)
+  expect_true(all(test$Poisson$fold_params %in% tune_default_grids$Poisson))
+
+})
+
+test_that("Grids of length one give the fixed-parameter tests and a message", {
+
+  # Single tunable test
+  expect_message(test <- quiet_warn(unif_test(samp_kf_sph, type = "Poisson",
+                                              tune = TRUE, K_fold = K_kf,
+                                              Poisson_rho = 0.3)),
+                 "Grid of parameters of length one for: Poisson")
+  expect_equal(test, quiet(unif_test(samp_kf_sph, type = "Poisson",
+                                     Poisson_rho = 0.3)))
+  expect_null(test$fold_params)
+
+  # Tuning some tests and fixing others
+  set.seed(17)
+  folds <- k_fold_split(n = n_kf, K_fold = K_kf)
+  expect_message(test <- quiet_warn(unif_test(
+    samp_kf_sph, type = c("Rayleigh", "Poisson", "Softmax"), tune = TRUE,
+    folds = folds, Poisson_rho = grid_kf$Poisson, Softmax_kappa = 1)),
+    "Grid of parameters of length one for: Softmax")
+  expect_named(test, c("Rayleigh", "Poisson", "Softmax"))
+  expect_equal(test$Softmax, quiet(unif_test(samp_kf_sph, type = "Softmax",
+                                             Softmax_kappa = 1)))
+  expect_equal(test$Poisson,
+               quiet(unif_test(samp_kf_sph, type = "Poisson", tune = TRUE,
+                               folds = folds, Poisson_rho = grid_kf$Poisson)))
+
+  # p_value = "crit_val" is allowed if no test is tuned
+  expect_message(test <- unif_test(samp_kf_sph, type = "Softmax", tune = TRUE,
+                                   Softmax_kappa = 1, p_value = "crit_val",
+                                   M = 100))
+  expect_s3_class(test, "htest")
+
+})

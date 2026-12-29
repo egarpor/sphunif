@@ -39,9 +39,24 @@
 #' employing the approximation by Monte Carlo of the exact null distribution,
 #' \code{"asymp"} (default) for the use of the asymptotic/exact null
 #' distribution (if available), or \code{"crit_val"} for approximation by means
-#' of the table of critical values \code{crit_val}.
+#' of the table of critical values \code{crit_val}. If \code{tune = TRUE} and
+#' some test is tuned, only \code{"asymp"} and \code{"MC"} are supported.
 #' @param alpha vector with significance levels. Defaults to
 #' \code{c(0.10, 0.05, 0.01)}.
+#' @param stats_MC Monte Carlo statistics under the null hypothesis, to skip
+#' their computation if \code{p_value = "MC"}. Either a data frame of size
+#' \code{c(M, length(type))}, with column names containing the character
+#' vector \code{type}, that results from extracting \code{$stats_MC} from a
+#' call to \code{\link{unif_stat_MC}} with sample size \code{n}, or a list of
+#' such data frames named by their sample sizes. If \code{tune = TRUE}, the
+#' \eqn{K}-fold tests need the sample sizes
+#' \eqn{n-|\mathcal{S}_k|}{n - |S_k|}, with the columns of
+#' \code{\link{unif_stat_MC}} for the grids of parameters (e.g.,
+#' \code{"Poisson.1"}, \code{"Poisson.2"}, ...), and the fixed-parameter tests
+#' need \code{n}. A data frame is then only allowed if all the tests are
+#' \eqn{K}-fold tests: it is used for all the sample sizes
+#' \eqn{n-|\mathcal{S}_k|}{n - |S_k|}, with a message, or with a warning if
+#' they are different. Internally computed if \code{NULL} (default).
 #' @inheritParams unif_stat_distr
 #' @inheritParams unif_stat_MC
 #' @param crit_val table with critical values for the tests, to be used if
@@ -49,8 +64,36 @@
 #' character vector \code{type} and rows corresponding to the significance
 #' levels \code{alpha}, that results from extracting \code{$crit_val_MC} from
 #' a call to \code{\link{unif_stat_MC}}. Internally computed if
-#' \code{NULL} (default).
+#' \code{NULL} (default). Not supported for the tuned tests if
+#' \code{tune = TRUE}.
 #' @inheritParams unif_stat
+#' @param tune use the \eqn{K}-fold data-driven procedure to select the
+#' parameter of the tunable tests (\code{"Poisson"}, \code{"Softmax"}, and
+#' \code{"Stereo"})? If \code{TRUE}, the vectors \code{Poisson_rho},
+#' \code{Softmax_kappa}, and \code{Stereo_a} are the grids of candidate
+#' parameters (the default grids given in the details are used if they are
+#' not given), and the remaining tests in \code{type} are performed with fixed
+#' parameters. A tunable test with a grid of length one is also performed with
+#' that fixed parameter on the whole sample, with a message (also given if no
+#' test in \code{type} is tunable). Requires
+#' \code{p_value = "asymp"} or \code{p_value = "MC"} if some test is tuned.
+#' Defaults to \code{FALSE}. See details.
+#' @param K_fold number of folds \eqn{K} of (roughly) equal sizes in which the
+#' sample is split if \code{tune = TRUE}. Must satisfy \eqn{2\le K\le n/2}.
+#' Defaults to \code{10}.
+#' @param folds optional list of length \eqn{K} with the indexes of the
+#' observations in each fold, a partition of \code{1:n}. If given,
+#' \code{K_fold} is set to \code{length(folds)}. Defaults to \code{NULL}
+#' (random folds).
+#' @param null_variance optional named list with the null variances of the
+#' tunable statistics for their grids of parameters, to avoid their
+#' computation (e.g., in simulations). Each element is either a vector, used
+#' for all folds, or a matrix whose rows correspond to the fold sizes (in its
+#' rownames, which must contain all of them) and whose columns correspond to
+#' the grid. The (col)names of the grid, if not \code{NULL}, must be
+#' \code{"Poisson.1"}, \code{"Poisson.2"}, ... (or \code{"Poisson"} for a
+#' grid of length one), and analogously for the other statistics. Defaults to
+#' \code{NULL} (computed internally).
 #' @param ... If \code{p_value = "MC"} or \code{p_value = "crit_val"}, optional
 #' performance parameters to be passed to \code{\link{unif_stat_MC}}:
 #' \code{chunks}, \code{cores}, and \code{seed}. If \code{p_value = "asymp"},
@@ -75,6 +118,23 @@
 #' }
 #' If \bold{several tests} are performed, a \code{type}-named list with
 #' entries for each test given by the above list.
+#'
+#' If \code{tune = TRUE}, the \code{htest} objects of the tuned tests contain
+#' instead of \code{statistic}:
+#' \itemize{
+#'   \item \code{p.value}: the Harmonic Mean P-value aggregating the \eqn{K}
+#'   fold p-values.
+#'   \item \code{fold_statistics}: the statistics on each
+#'   \eqn{\mathcal{S}\setminus\mathcal{S}_k}{S \ S_k}, a vector of length
+#'   \eqn{K}.
+#'   \item \code{fold_params}: the parameters selected on each fold
+#'   \eqn{\mathcal{S}_k}{S_k}, a vector of length \eqn{K}.
+#'   \item \code{fold_p.values}: the p-values of the tests on each
+#'   \eqn{\mathcal{S}\setminus\mathcal{S}_k}{S \ S_k}, a vector of length
+#'   \eqn{K}.
+#'   \item \code{folds}: the folds employed.
+#'   \item \code{param}: the grid of parameters.
+#' }
 #' @details
 #' All the tests reject for large values of the test statistic, so the critical
 #' values for the significance levels \code{alpha} correspond to the
@@ -102,12 +162,60 @@
 #' Except for \code{CCF09_dirs}, \code{K_CCF09}, and \code{CJ12_reg}, all the
 #' test-specific parameters are vectorized.
 #'
+#' If \code{tune = TRUE}, the parameters of the Poisson-kernel, Softmax, and
+#' Stereographic tests are selected with the \eqn{K}-fold procedure of
+#' Fernández-de-Marcos and García-Portugués (2023):
+#' \enumerate{
+#'   \item The sample \eqn{\mathcal{S}}{S} is split into \eqn{K} disjoint
+#'   subsamples \eqn{\mathcal{S}_1,\ldots,\mathcal{S}_K}{S_1, ..., S_K} of
+#'   (roughly) equal sizes (or \code{folds} is used).
+#'   \item For each \eqn{k}, the parameter \eqn{\hat\lambda_k} maximizing
+#'   \eqn{T_{|\mathcal{S}_k|}(\lambda; \mathcal{S}_k) /
+#'   \sqrt{\mathrm{Var}_{H_0}[T_{|\mathcal{S}_k|}(\lambda)]}}{
+#'   T(\lambda; S_k) / sqrt(Var_H0[T(\lambda)])} on the grid is selected, and
+#'   the test with parameter \eqn{\hat\lambda_k} is performed on
+#'   \eqn{\mathcal{S}\setminus\mathcal{S}_k}{S \ S_k}, giving the p-value
+#'   \eqn{p_k} (asymptotic, or Monte Carlo for sample size
+#'   \eqn{n-|\mathcal{S}_k|}{n - |S_k|}). For the Stereographic test with
+#'   \eqn{p = 3}, whose null variance is infinite, the unstandardized
+#'   statistic is maximized.
+#'   \item The p-values \eqn{p_1,\ldots,p_K} are aggregated with the
+#'   asymptotically exact Harmonic Mean P-value of Wilson (2019).
+#' }
+#' If not given, the grids of parameters are
+#' \eqn{\rho \in \{0.02, 0.04, \ldots, 0.98\}}{rho in \{0.02, 0.04, ...,
+#' 0.98\}} for the Poisson-kernel test, \eqn{\kappa \in \{0.01, 0.1, 0.2,
+#' \ldots, 5, 5.2, 5.4, \ldots, 10, 11, 12, \ldots, 20, 25, 30, \ldots,
+#' 50\}}{kappa in \{0.01, 0.1, 0.2, ..., 5, 5.2, 5.4, ..., 10, 11, 12, ..., 20,
+#' 25, 30, ..., 50\}} for the Softmax test, and \eqn{a \in \{-1, -0.75,
+#' \ldots, 1\}}{a in \{-1, -0.75, ..., 1\}} for the Stereographic test.
+#' A grid of length one leaves nothing to select, so that test is performed
+#' with its fixed parameter on the whole sample (e.g., \code{type = c("Poisson",
+#' "Softmax")}, \code{tune = TRUE}, and \code{Softmax_kappa = 1} tunes
+#' \eqn{\rho} and performs the Softmax test with \eqn{\kappa = 1}). The folds
+#' are random: use \code{\link{set.seed}} or give \code{folds} for
+#' reproducibility.
+#'
+#' If \code{stats_MC} is not given, the Monte Carlo statistics of
+#' the \eqn{K}-fold tests are simulated once for each different sample size
+#' \eqn{n-|\mathcal{S}_k|}{n - |S_k|} (at most two), only for the parameters
+#' selected in its folds. See \code{stats_MC} to give them for all the sample
+#' sizes.
+#'
 #' Descriptions and references for most of the tests are available
 #' in García-Portugués and Verdebout (2018).
 #' @references
+#' Fernández-de-Marcos, A. and García-Portugués, E. (2023) On new omnibus tests
+#' of uniformity on the hypersphere. \emph{Test}, 32(4):1508--1529.
+#' \doi{10.1007/s11749-023-00882-x}
+#'
 #' García-Portugués, E. and Verdebout, T. (2018) An overview of uniformity
 #' tests on the hypersphere. \emph{arXiv:1804.00286}.
 #' \doi{10.48550/arXiv.1804.00286}
+#'
+#' Wilson, D. J. (2019) The harmonic mean p-value for combining dependent
+#' tests. \emph{Proceedings of the National Academy of Sciences},
+#' 116(4):1195--1200. \doi{10.1073/pnas.1814092116}
 #' @examples
 #' ## Asymptotic distribution
 #'
@@ -186,6 +294,22 @@
 #' unif_test(data = samp_sph, type = "CCF09", p_value = "MC",
 #'           CCF09_dirs = samp_sph[3:4, , 1])
 #'
+#' ## K-fold data-driven tuning of parameters
+#'
+#' # Tunable tests are tuned, the rest use fixed parameters
+#' samp_sph <- r_unif_sph(n = 50, p = 3)
+#' unif_test(data = samp_sph, type = c("Rayleigh", "Poisson", "Softmax"),
+#'           tune = TRUE, K_fold = 3, Poisson_rho = seq(0.1, 0.9, 0.2),
+#'           Softmax_kappa = c(0.5, 1, 5, 10), verbose = FALSE)
+#'
+#' # Given folds and Monte Carlo calibration
+#' folds <- split(sample(50), rep(1:3, length.out = 50))
+#' test <- unif_test(data = samp_sph, type = "Softmax", tune = TRUE,
+#'                   folds = folds, Softmax_kappa = c(0.5, 1, 5, 10),
+#'                   p_value = "MC", M = 1e3)
+#' test$fold_params
+#' test$fold_p.values
+#'
 #' ## Using a progress bar when p_value = "MC"
 #'
 #' # Define a progress bar
@@ -221,7 +345,9 @@ unif_test <- function(data, type = "all", p_value = "asymp",
                       K_CCF09 = 25, Poisson_rho = 0.5, Pycke_q = 0.5,
                       Rayleigh_m = 1, Riesz_s = 1, Rothman_t = 1 / 3,
                       Sobolev_vk2 = c(0, 0, 1), Softmax_kappa = 1,
-                      Stein_K = 10, Stein_cf = FALSE, Stereo_a = 0, ...) {
+                      Stein_K = 10, Stein_cf = FALSE, Stereo_a = 0,
+                      tune = FALSE, K_fold = 10, folds = NULL,
+                      null_variance = NULL, ...) {
 
   # Read data's name
   data_name <- deparse(substitute(data))
@@ -364,6 +490,113 @@ unif_test <- function(data, type = "all", p_value = "asymp",
       }
 
     }
+
+  }
+
+  ## Data-driven tuning of parameters (K-fold)
+
+  ind_tune <- tune & (stats_type %in% names(tune_params))
+  if (tune && !any(ind_tune)) {
+
+    message(paste0("tune = TRUE, but none of the tests is tunable (",
+                   paste(names(tune_params), collapse = ", "),
+                   "). Performing the fixed-parameter tests."))
+
+  }
+  if (any(ind_tune)) {
+
+    # Grids of parameters, the default ones if not given
+    grids <- list("Poisson" = Poisson_rho, "Softmax" = Softmax_kappa,
+                  "Stereo" = Stereo_a)
+    ind_missing <- c(missing(Poisson_rho), missing(Softmax_kappa),
+                     missing(Stereo_a))
+    grids[ind_missing] <- tune_default_grids[names(grids)[ind_missing]]
+
+    # Grids of length one leave nothing to select: fixed-parameter tests on
+    # the whole sample, which are more powerful than their K-fold versions
+    ind_single <- ind_tune & (lengths(grids[stats_type]) == 1)
+    if (any(ind_single)) {
+
+      message(paste0("Grid of parameters of length one for: ",
+                     paste(stats_type[ind_single], collapse = ", "),
+                     ". Performing the fixed-parameter test(s) on the whole ",
+                     "sample, without K-fold tuning."))
+      ind_tune <- ind_tune & !ind_single
+
+    }
+
+  }
+  if (any(ind_tune)) {
+
+    if (p_value == "crit_val") {
+
+      stop(paste("p_value = \"crit_val\" is not supported with tune = TRUE;",
+                 "use \"asymp\" or \"MC\"."))
+
+    }
+
+    # Folds
+    if (is.null(folds)) {
+
+      folds <- k_fold_split(n = n, K_fold = K_fold)
+
+    } else {
+
+      check_folds(folds = folds, n = n)
+
+    }
+
+    # A data frame stats_MC is the null distribution at a single sample size:
+    # it cannot serve both the K-fold and the fixed-parameter tests (its use
+    # for the K-fold tests is checked in unif_test_kfold())
+    if (p_value == "MC" && is.data.frame(stats_MC) && any(!ind_tune)) {
+
+      stop(paste0("With tune = TRUE, the K-fold tests (",
+                  paste(stats_type[ind_tune], collapse = ", "),
+                  ") and the fixed-parameter tests (",
+                  paste(stats_type[!ind_tune], collapse = ", "),
+                  ") need stats_MC as a list named by the sample sizes: ",
+                  paste(sort(unique(n - lengths(folds))), collapse = ", "),
+                  " (K-fold tests) and ", n, " (fixed-parameter tests)."))
+
+    }
+
+    # K-fold tests for the tunable statistics
+    test_tune <- unif_test_kfold(data = data, p = p,
+                                 type = stats_type[ind_tune], folds = folds,
+                                 Poisson_rho = grids$Poisson,
+                                 Softmax_kappa = grids$Softmax,
+                                 Stereo_a = grids$Stereo, p_value = p_value,
+                                 alpha = alpha, M = M, stats_MC = stats_MC,
+                                 K_max = K_max, null_variance = null_variance,
+                                 data_name = data_name, method = method, ...)
+
+    # Fixed-parameter tests for the remaining statistics (the grids of the
+    # tuned statistics are not used anymore)
+    stats_type_all <- stats_type
+    stats_type <- stats_type[!ind_tune]
+    Poisson_rho <- Poisson_rho[1]
+    Softmax_kappa <- Softmax_kappa[1]
+    Stereo_a <- Stereo_a[1]
+    if (length(stats_type) == 0) {
+
+      if (length(test_tune) == 1) test_tune <- test_tune[[1]]
+      return(test_tune)
+
+    }
+
+  }
+
+  # stats_MC given for several sample sizes: the one with sample size n
+  if (p_value == "MC" && is.list(stats_MC) && !is.data.frame(stats_MC)) {
+
+    if (!(as.character(n) %in% names(stats_MC))) {
+
+      stop(paste0("stats_MC misses the sample size of the fixed-parameter ",
+                  "tests: ", n, "."))
+
+    }
+    stats_MC <- stats_MC[[as.character(n)]]
 
   }
 
@@ -767,6 +1000,16 @@ unif_test <- function(data, type = "all", p_value = "asymp",
                       reject = reject[i, ], crit_val = crit_val[, i],
                       param = param)
     class(test[[i]]) <- "htest"
+
+  }
+
+  # Add the K-fold tests, ordered as in type
+  if (any(ind_tune)) {
+
+    test <- c(test, test_tune)
+    test <- test[order(match(gsub(x = names(test), pattern = "[.][0-9]+$",
+                                  replacement = ""), stats_type_all))]
+    n_stats <- length(test)
 
   }
 

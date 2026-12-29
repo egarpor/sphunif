@@ -41,6 +41,7 @@ Imports:
     foreach,
     future,
     gsl,
+    harmonicmeanp,
     rotasym
 Suggests:
     CompQuadForm,
@@ -59,7 +60,7 @@ LinkingTo: Rcpp, RcppArmadillo
 URL: https://github.com/egarpor/sphunif
 BugReports: https://github.com/egarpor/sphunif/issues
 Encoding: UTF-8
-RoxygenNote: 7.3.3
 Roxygen: list(old_usage = TRUE)
 VignetteBuilder: knitr
 Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.2

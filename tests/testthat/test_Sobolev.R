@@ -248,6 +248,93 @@ test_that("Softmax weights for large K_max: no besselI underflow warnings", {
 
 })
 
+test_that("psi_tilde_0_Sobolev equals the closed forms of the full series", {
+
+  # Poisson and Softmax: closed forms of psi(0) - b_0, recovered with K_max large
+  for (p in c(2, 3, 6)) {
+    for (rho in c(0.3, 0.7)) {
+      b_0 <- (1 - rho)^(p - 1) / (1 + rho)
+      expect_equal(psi_tilde_0_Sobolev(p = p, type = "Poisson", K_max = 1e4,
+                                       Poisson_rho = rho),
+                   ((1 - rho) / sqrt(1 - 2 * rho + rho^2))^p - b_0)
+    }
+    for (kappa in c(0.5, 5)) {
+      log_b_0 <- switch((p > 2) + 1,
+                        log(besselI(x = kappa, nu = 0, expon.scaled = TRUE)),
+                        (0.5 * p - 1) * (log(2) - log(kappa)) +
+                          lgamma(0.5 * p - 1) + log(0.5 * p - 1) +
+                          log(besselI(x = kappa, nu = 0.5 * p - 1,
+                                      expon.scaled = TRUE)))
+      expect_equal(psi_tilde_0_Sobolev(p = p, type = "Softmax", K_max = 1e4,
+                                       Softmax_kappa = kappa),
+                   1 - exp(log_b_0))
+    }
+  }
+
+  # Stereo: the Gegenbauer series at theta = 0
+  for (p in c(4, 6)) {
+    for (a in c(-0.5, 0.5)) {
+      v_k2 <- weights_dfs_Sobolev(p = p, K_max = 1e3, thre = 0,
+                                  type = "Stereo", Stereo_a = a,
+                                  verbose = FALSE)$weights
+      expect_equal(psi_tilde_0_Sobolev(p = p, type = "Stereo", K_max = 1e3,
+                                       Stereo_a = a),
+                   Gegen_series(theta = 0,
+                                coefs = vk2_to_bk(vk2 = v_k2, p = p),
+                                k = 1:1e3, p = p))
+    }
+  }
+
+  # Truncated as the series: the sum of the first K_max weights times dfs
+  w <- weights_dfs_Sobolev(p = 3, K_max = 50, thre = 0, type = "Poisson",
+                           Poisson_rho = 0.9, verbose = FALSE)
+  expect_equal(psi_tilde_0_Sobolev(p = 3, type = "Poisson", K_max = 50,
+                                   Poisson_rho = 0.9),
+               sum(w$weights * w$dfs))
+
+})
+
+test_that("Truncated series with truncated centering approximate the full
+          series (Poisson and Softmax)", {
+
+  # With the full-series centering, these truncations give errors of 0.02-1 in
+  # the distribution functions; with the truncated centering, below 1e-3.
+  # Imhof's method may note "Qq + abserr is positive" (warnings) near the
+  # boundaries of the support, so warnings are silenced locally
+  x_pois <- seq(-0.1, 0.3, by = 0.05)
+  x_soft <- seq(-0.5, 2, by = 0.25)
+  for (p in c(2, 3, 6)) {
+    ref <- suppressWarnings(suppressMessages(
+      p_sph_stat_Poisson(x_pois, p = p, rho = 0.9, K_max = 1e4)))
+    expect_equal(suppressWarnings(suppressMessages(
+      p_sph_stat_Poisson(x_pois, p = p, rho = 0.9, K_max = 50))), ref,
+      tolerance = 1e-3)
+    ref <- suppressWarnings(suppressMessages(
+      p_sph_stat_Softmax(x_soft, p = p, kappa = 20, K_max = 1e4)))
+    expect_equal(suppressWarnings(suppressMessages(
+      p_sph_stat_Softmax(x_soft, p = p, kappa = 20, K_max = 10))), ref,
+      tolerance = 1e-3)
+  }
+  for (p in 2:3) {
+    ref <- suppressWarnings(suppressMessages(
+      d_sph_stat_Poisson(x_pois, p = p, rho = 0.9, K_max = 1e4)))
+    expect_equal(suppressWarnings(suppressMessages(
+      d_sph_stat_Poisson(x_pois, p = p, rho = 0.9, K_max = 50))), ref,
+      tolerance = 1e-3)
+  }
+
+  # Circular versions coincide with the spherical ones for p = 2
+  expect_equal(suppressMessages(p_cir_stat_Poisson(x_pois, rho = 0.9,
+                                                   K_max = 50)),
+               suppressMessages(p_sph_stat_Poisson(x_pois, p = 2, rho = 0.9,
+                                                   K_max = 50)))
+  expect_equal(suppressMessages(d_cir_stat_Softmax(x_soft, kappa = 20,
+                                                   K_max = 10)),
+               suppressMessages(d_sph_stat_Softmax(x_soft, p = 2, kappa = 20,
+                                                   K_max = 10)))
+
+})
+
 test_that("Gegen_coefs vs. weights_dfs_Sobolev for Stereo", {
 
   for (p in c(3:4, 11)) {

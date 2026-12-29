@@ -346,9 +346,9 @@ d_cir_stat_PRt <- function(x, t = 1 / 3, K_max = 1e3, thre = 0, method = "I",
 p_cir_stat_Poisson <- function(x, rho = 0.5, K_max = 1e3, thre = 0,
                                method = "I", ...) {
 
-  # psi_tilde_0 is the shift from U-stat to V-stat
-  b_0 <- (1 - rho) / (1 + rho)
-  psi_tilde_0 <- ((1 - rho) / sqrt(1 - 2 * rho + rho^2))^2 - b_0
+  # psi_tilde_0 is the shift from U-stat to V-stat, truncated as the series
+  psi_tilde_0 <- psi_tilde_0_Sobolev(p = 2, type = "Poisson", K_max = K_max,
+                                     thre = thre, Poisson_rho = rho, ...)
   cbind(p_Sobolev(x = x + psi_tilde_0, p = 2, type = "Poisson",
                   Poisson_rho = rho, K_max = K_max, thre = thre,
                   method = method, ...))
@@ -361,9 +361,9 @@ p_cir_stat_Poisson <- function(x, rho = 0.5, K_max = 1e3, thre = 0,
 d_cir_stat_Poisson <- function(x, rho = 0.5, K_max = 1e3, thre = 0,
                                method = "I", ...) {
 
-  # psi_tilde_0 is the shift from U-stat to V-stat
-  b_0 <- (1 - rho) / (1 + rho)
-  psi_tilde_0 <- ((1 - rho) / sqrt(1 - 2 * rho + rho^2))^2 - b_0
+  # psi_tilde_0 is the shift from U-stat to V-stat, truncated as the series
+  psi_tilde_0 <- psi_tilde_0_Sobolev(p = 2, type = "Poisson", K_max = K_max,
+                                     thre = thre, Poisson_rho = rho, ...)
   cbind(d_Sobolev(x = x + psi_tilde_0, p = 2, type = "Poisson",
                   Poisson_rho = rho, K_max = K_max, thre = thre,
                   method = method, ...))
@@ -460,9 +460,9 @@ d_cir_stat_Sobolev <- function(x, vk2 = c(0, 0, 1), method = "I", ...) {
 p_cir_stat_Softmax <- function(x, kappa = 1, K_max = 1e3, thre = 0,
                                method = "I", ...) {
 
-  # psi_tilde_0 is the shift from U-stat to V-stat
-  b_0 <- besselI(x = kappa, nu = 0, expon.scaled = TRUE)
-  psi_tilde_0 <- 1 - b_0
+  # psi_tilde_0 is the shift from U-stat to V-stat, truncated as the series
+  psi_tilde_0 <- psi_tilde_0_Sobolev(p = 2, type = "Softmax", K_max = K_max,
+                                     thre = thre, Softmax_kappa = kappa, ...)
   cbind(p_Sobolev(x = x + psi_tilde_0, p = 2, type = "Softmax",
                   Softmax_kappa = kappa, K_max = K_max, thre = thre,
                   method = method, ...))
@@ -475,9 +475,9 @@ p_cir_stat_Softmax <- function(x, kappa = 1, K_max = 1e3, thre = 0,
 d_cir_stat_Softmax <- function(x, kappa = 1, K_max = 1e3, thre = 0,
                                method = "I", ...) {
 
-  # psi_tilde_0 is the shift from U-stat to V-stat
-  b_0 <- besselI(x = kappa, nu = 0, expon.scaled = TRUE)
-  psi_tilde_0 <- 1 - b_0
+  # psi_tilde_0 is the shift from U-stat to V-stat, truncated as the series
+  psi_tilde_0 <- psi_tilde_0_Sobolev(p = 2, type = "Softmax", K_max = K_max,
+                                     thre = thre, Softmax_kappa = kappa, ...)
   cbind(d_Sobolev(x = x + psi_tilde_0, p = 2, type = "Softmax",
                   Softmax_kappa = kappa, K_max = K_max, thre = thre,
                   method = method, ...))

@@ -671,6 +671,25 @@ d_Sobolev <- function(x, p, type, method = c("I", "SW", "HBE")[1], K_max = 1e3,
 }
 
 
+# Shift psi_tilde(0) = sum_{k = 1}^K v_k^2 d_{p, k} from the U- to the
+# V-statistic form of a Sobolev statistic, computed with the same (truncated)
+# weights as p_Sobolev() and d_Sobolev() (K_max, thre, and x_tail). Truncating
+# the shift as the series keeps the omitted tail centred.
+# ... may contain Poisson_rho, Softmax_kappa, Stereo_a, and x_tail;
+# other arguments are ignored
+psi_tilde_0_Sobolev <- function(p, type, K_max = 1e3, thre = 0, ...) {
+
+  dots <- list(...)
+  dots <- dots[names(dots) %in% c("Poisson_rho", "Softmax_kappa", "Stereo_a",
+                                  "x_tail")]
+  weights_dfs <- do.call(weights_dfs_Sobolev,
+                         c(list(p = p, K_max = K_max, thre = thre, type = type,
+                                verbose = FALSE), dots))
+  return(sum(weights_dfs$weights * weights_dfs$dfs))
+
+}
+
+
 #' @rdname Sobolev
 #' @export
 p_Sobolev <- function(x, p, type, method = c("I", "SW", "HBE", "MC")[1],

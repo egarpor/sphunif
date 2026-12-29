@@ -259,9 +259,9 @@ d_sph_stat_PCvM <- function(x, p, K_max = 1e3, thre = 0, method = "I", ...) {
 p_sph_stat_Poisson <- function(x, p, rho = 0.5, K_max = 1e3, thre = 0,
                                method = "I", ...) {
 
-  # psi_tilde_0 is the shift from U-stat to V-stat
-  b_0 <- (1 - rho)^(p - 1) / (1 + rho)
-  psi_tilde_0 <- ((1 - rho) / sqrt(1 - 2 * rho + rho^2))^p - b_0
+  # psi_tilde_0 is the shift from U-stat to V-stat, truncated as the series
+  psi_tilde_0 <- psi_tilde_0_Sobolev(p = p, type = "Poisson", K_max = K_max,
+                                     thre = thre, Poisson_rho = rho, ...)
   cbind(p_Sobolev(x = x + psi_tilde_0, p = p, type = "Poisson",
                   Poisson_rho = rho, K_max = K_max, thre = thre,
                   method = method, ...))
@@ -274,9 +274,9 @@ p_sph_stat_Poisson <- function(x, p, rho = 0.5, K_max = 1e3, thre = 0,
 d_sph_stat_Poisson <- function(x, p, rho = 0.5, K_max = 1e3, thre = 0,
                                method = "I", ...) {
 
-  # psi_tilde_0 is the shift from U-stat to V-stat
-  b_0 <- (1 - rho)^(p - 1) / (1 + rho)
-  psi_tilde_0 <- ((1 - rho) / sqrt(1 - 2 * rho + rho^2))^p - b_0
+  # psi_tilde_0 is the shift from U-stat to V-stat, truncated as the series
+  psi_tilde_0 <- psi_tilde_0_Sobolev(p = p, type = "Poisson", K_max = K_max,
+                                     thre = thre, Poisson_rho = rho, ...)
   cbind(d_Sobolev(x = x + psi_tilde_0, p = p, type = "Poisson",
                   Poisson_rho = rho, K_max = K_max, thre = thre,
                   method = method, ...))
@@ -442,14 +442,9 @@ d_sph_stat_Sobolev <- function(x, p, vk2 = c(0, 0, 1), method = "I", ...) {
 p_sph_stat_Softmax <- function(x, p, kappa = 1, K_max = 1e3, thre = 0,
                                method = "I", ...) {
 
-  # psi_tilde_0 is the shift from U-stat to V-stat
-  b_0 <- exp(switch((p > 2) + 1,
-                    log(besselI(x = kappa, nu = 0, expon.scaled = TRUE)),
-                    (0.5 * p - 1) * (log(2) - log(kappa)) +
-                      lgamma(0.5 * p - 1) + log(0.5 * p - 1) +
-                      log(besselI(x = kappa, nu = 0.5 * p - 1,
-                                  expon.scaled = TRUE))))
-  psi_tilde_0 <- 1 - b_0
+  # psi_tilde_0 is the shift from U-stat to V-stat, truncated as the series
+  psi_tilde_0 <- psi_tilde_0_Sobolev(p = p, type = "Softmax", K_max = K_max,
+                                     thre = thre, Softmax_kappa = kappa, ...)
   cbind(p_Sobolev(x = x + psi_tilde_0, p = p, type = "Softmax",
                   Softmax_kappa = kappa, K_max = K_max, thre = thre,
                   method = method, ...))
@@ -462,14 +457,9 @@ p_sph_stat_Softmax <- function(x, p, kappa = 1, K_max = 1e3, thre = 0,
 d_sph_stat_Softmax <- function(x, p, kappa = 1, K_max = 1e3, thre = 0,
                                method = "I", ...) {
 
-  # psi_tilde_0 is the shift from U-stat to V-stat
-  b_0 <- exp(switch((p > 2) + 1,
-                    log(besselI(x = kappa, nu = 0, expon.scaled = TRUE)),
-                    (0.5 * p - 1) * (log(2) - log(kappa)) +
-                      lgamma(0.5 * p - 1) + log(0.5 * p - 1) +
-                      log(besselI(x = kappa, nu = 0.5 * p - 1,
-                                  expon.scaled = TRUE))))
-  psi_tilde_0 <- 1 - b_0
+  # psi_tilde_0 is the shift from U-stat to V-stat, truncated as the series
+  psi_tilde_0 <- psi_tilde_0_Sobolev(p = p, type = "Softmax", K_max = K_max,
+                                     thre = thre, Softmax_kappa = kappa, ...)
   cbind(d_Sobolev(x = x + psi_tilde_0, p = p, type = "Softmax",
                   Softmax_kappa = kappa, K_max = K_max, thre = thre,
                   method = method, ...))
@@ -513,11 +503,9 @@ p_sph_stat_Stereo <- function(x, p, a = 0, K_max = 1e3, method = "I", ...) {
 
   }
 
-  # psi_tilde_0 is the shift from U-stat to V-stat
-  v_k2 <- weights_dfs_Sobolev(p = p, K_max = K_max, thre = 0, type = "Stereo",
-                              Stereo_a = a, ...)$weights
-  psi_tilde_0 <- Gegen_series(theta = 0, coefs = vk2_to_bk(vk2 = v_k2, p = p),
-                              k = 1:K_max, p = p)
+  # psi_tilde_0 is the shift from U-stat to V-stat, truncated as the series
+  psi_tilde_0 <- psi_tilde_0_Sobolev(p = p, type = "Stereo", K_max = K_max,
+                                     thre = 0, Stereo_a = a, ...)
   cbind(p_Sobolev(x = x + psi_tilde_0, p = p, type = "Stereo", Stereo_a = a,
                   K_max = K_max, thre = 0, method = method, ...))
 
@@ -534,11 +522,9 @@ d_sph_stat_Stereo <- function(x, p, a = 0, K_max = 1e3, method = "I", ...) {
 
   }
 
-  # psi_tilde_0 is the shift from U-stat to V-stat
-  v_k2 <- weights_dfs_Sobolev(p = p, K_max = K_max, thre = 0, type = "Stereo",
-                              Stereo_a = a, ...)$weights
-  psi_tilde_0 <- Gegen_series(theta = 0, coefs = vk2_to_bk(vk2 = v_k2, p = p),
-                              k = 1:K_max, p = p)
+  # psi_tilde_0 is the shift from U-stat to V-stat, truncated as the series
+  psi_tilde_0 <- psi_tilde_0_Sobolev(p = p, type = "Stereo", K_max = K_max,
+                                     thre = 0, Stereo_a = a, ...)
   cbind(d_Sobolev(x = x + psi_tilde_0, p = p, type = "Stereo", Stereo_a = a,
                   K_max = K_max, thre = 0, method = method, ...))
 

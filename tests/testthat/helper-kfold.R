@@ -2,10 +2,9 @@
 # test_unif_test.R and test_unif_test_kfold.R. The global random seed is
 # restored after simulating the samples, so other test files are unaffected
 
-# Quiet wrapper: asymptotic p-values of the fixed tests emit truncation
-# messages and Bessel precision warnings
-quiet <- function(expr) suppressWarnings(suppressMessages(expr))
-quiet_warn <- function(expr) suppressWarnings(expr)
+# Quiet wrapper: asymptotic p-values emit "Series truncated" messages.
+# Only messages are silenced
+quiet <- function(expr) suppressMessages(expr)
 quiet_msg <- function(expr) suppressMessages(expr)
 
 # Samples

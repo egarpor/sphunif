@@ -493,17 +493,26 @@ weights_dfs_Sobolev <- function(p, K_max = 1e3, thre = 1e-3, type,
       # Sequence of indexes
       k <- 1:K_max
 
-      # log(b_k)
+      # log(b_k). For large orders, besselI() underflows to zero (the weights
+      # are then negligible) and warns "bessel_i(x,nu=...): precision lost"
+      # for each order. Only these warnings are muffled, identified by their
+      # untranslated prefix; others (e.g., out of range) are kept
+      bessel_k <- withCallingHandlers(
+        besselI(x = Softmax_kappa, nu = k + (p > 2) * alpha,
+                expon.scaled = TRUE),
+        warning = function(w) {
+          if (grepl("^bessel_i\\([^)]*,nu=", conditionMessage(w))) {
+            invokeRestart("muffleWarning")
+          }
+        })
       if (p == 2) {
 
-        log_vk2 <- log(2 - (k == 0)) +
-          log(besselI(x = Softmax_kappa, nu = k, expon.scaled = TRUE))
+        log_vk2 <- log(2 - (k == 0)) + log(bessel_k)
 
       } else {
 
         log_vk2 <- alpha * log(2 / Softmax_kappa) + lgamma(alpha) +
-          log(k + alpha) + log(besselI(x = Softmax_kappa, nu = k + alpha,
-                                       expon.scaled = TRUE))
+          log(k + alpha) + log(bessel_k)
 
       }
 

@@ -200,6 +200,54 @@ test_that("Gegen_coefs vs. weights_dfs_Sobolev for Softmax", {
 
 })
 
+test_that("Softmax weights for large K_max: no besselI underflow warnings", {
+
+  # besselI(kappa, nu) underflows to zero for nu >~ 400 if kappa <= 50, and
+  # warns "precision lost" for each such order
+  for (p in 2:3) {
+    for (kappa in c(0.01, 50)) {
+      expect_no_warning(w <- weights_dfs_Sobolev(p = p, K_max = 1e4, thre = 0,
+                                                 type = "Softmax",
+                                                 Softmax_kappa = kappa,
+                                                 verbose = FALSE)$weights)
+      expect_true(all(is.finite(w)))
+
+      # The muffled warnings only affect negligible weights: the orders where
+      # besselI() warns form the tail of the series, and their weights are
+      # (all but a few subnormal ones) exactly zero
+      nu <- seq_len(1e4) + (p > 2) * (p / 2 - 1)
+      warned <- vapply(nu, function(nu_k) {
+        warn <- FALSE
+        withCallingHandlers(besselI(x = kappa, nu = nu_k, expon.scaled = TRUE),
+                            warning = function(cnd) {
+                              warn <<- TRUE
+                              invokeRestart("muffleWarning")
+                            })
+        warn
+      }, logical(1))
+      expect_true(any(warned))
+      expect_true(all(warned[which(warned)[1]:1e4]))
+      expect_lt(max(w[warned]), 1e-290)
+      expect_lte(sum(w[warned] > 0), 5)
+    }
+  }
+  expect_no_warning(null_var_Sobolev(n = 20, p = 3, type = "Softmax",
+                                     Softmax_kappa = c(0.01, 50), K_max = 1e4))
+
+  # Other besselI() warnings are not muffled: negative kappa is out of range
+  # (warnings "value out of range" and "NaNs produced")
+  warns <- character()
+  withCallingHandlers(
+    weights_dfs_Sobolev(p = 2, K_max = 5, thre = 0, type = "Softmax",
+                        Softmax_kappa = -1, verbose = FALSE),
+    warning = function(w) {
+      warns <<- c(warns, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    })
+  expect_gte(length(warns), 1)
+
+})
+
 test_that("Gegen_coefs vs. weights_dfs_Sobolev for Stereo", {
 
   for (p in c(3:4, 11)) {
@@ -1146,8 +1194,8 @@ test_that("Null variance equals MC variance for all the Sobolev statistics", {
   for (p in 2:4) {
 
     # All the Sobolev statistics, named as the columns of unif_stat_MC()
-    v <- suppressWarnings(do.call(null_var_Sobolev,
-                                  c(list(n = n, p = p, type = "all"), params)))
+    v <- do.call(null_var_Sobolev,
+                 c(list(n = n, p = p, type = "all"), params))
     types <- unique(sub("\\.[0-9]+$", "", names(v)))
     set.seed(p)
     stats <- do.call(unif_stat_MC, c(list(n = n, type = types, p = p,
@@ -1184,11 +1232,10 @@ test_that("null_var_Sobolev with several types and type = \"all\"", {
   for (p in 2:4) {
 
     avail <- if (p == 2) avail_cir_tests else avail_sph_tests
-    v_all <- suppressWarnings(null_var_Sobolev(n = n, p = p, type = "all"))
+    v_all <- null_var_Sobolev(n = n, p = p, type = "all")
     expect_true(all(names(v_all) %in% avail))
     expect_equal(names(v_all), avail[avail %in% names(v_all)])
-    expect_equal(v_all, suppressWarnings(
-      null_var_Sobolev(n = n, p = p, type = names(v_all))))
+    expect_equal(v_all, null_var_Sobolev(n = n, p = p, type = names(v_all)))
     expect_equal("Stereo" %in% names(v_all), p > 2)
     expect_equal(all(c("Watson", "Rothman", "Hermans_Rasson", "Pycke_q") %in%
                        names(v_all)), p == 2)
@@ -1224,7 +1271,7 @@ test_that("Internal lists of Sobolev statistics are consistent", {
   expect_true(all(type_Sobolev_p %in% avail_sph_tests))
 
   # null_var_Sobolev(type = "all") covers exactly them
-  expect_setequal(names(suppressWarnings(null_var_Sobolev(n = n, p = 2))),
+  expect_setequal(names(null_var_Sobolev(n = n, p = 2)),
                   setdiff(c(type_Sobolev_p, type_Sobolev_2), "Stereo"))
   expect_setequal(names(null_var_Sobolev(n = n, p = 4)), type_Sobolev_p)
 

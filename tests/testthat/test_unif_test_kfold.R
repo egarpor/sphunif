@@ -548,9 +548,12 @@ test_that("K-fold tests detect a von Mises-Fisher alternative", {
 
   set.seed(16)
   X <- r_alt(n = 200, p = 3, alt = "vMF", kappa = 0.75)
-  test <- quiet(unif_test(X, type = c("Poisson", "Softmax"), tune = TRUE,
-                          K_fold = 5, Poisson_rho = grid$Poisson,
-                          Softmax_kappa = grid$Softmax))
+  # Imhof's method (CompQuadForm::imhof) notes "Qq + abserr is positive" for
+  # some asymptotic fold p-values, as a warning
+  test <- suppressWarnings(quiet(unif_test(X, type = c("Poisson", "Softmax"),
+                                           tune = TRUE, K_fold = 5,
+                                           Poisson_rho = grid$Poisson,
+                                           Softmax_kappa = grid$Softmax)))
   expect_lt(test$Poisson$p.value, 0.05)
   expect_lt(test$Softmax$p.value, 0.05)
 

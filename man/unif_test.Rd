@@ -275,8 +275,8 @@ Fernández-de-Marcos and García-Portugués (2023):
   asymptotically exact Harmonic Mean P-value of Wilson (2019).
 }
 If not given, the grids of parameters are
-\eqn{\rho \in \{0.02, 0.04, \ldots, 0.98\}}{rho in \{0.02, 0.04, ...,
-0.98\}} for the Poisson-kernel test, \eqn{\kappa \in \{0.01, 0.1, 0.2,
+\eqn{\rho \in \{0.02, 0.04, \ldots, 0.96\}}{rho in \{0.02, 0.04, ...,
+0.96\}} for the Poisson-kernel test, \eqn{\kappa \in \{0.01, 0.1, 0.2,
 \ldots, 5, 5.2, 5.4, \ldots, 10, 11, 12, \ldots, 20, 25, 30, \ldots,
 50\}}{kappa in \{0.01, 0.1, 0.2, ..., 5, 5.2, 5.4, ..., 10, 11, 12, ..., 20,
 25, 30, ..., 50\}} for the Softmax test, and \eqn{a \in \{-1, -0.75,

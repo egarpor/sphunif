@@ -99,9 +99,11 @@ tune_params <- c("Poisson" = "Poisson_rho",
                  "Stereo" = "Stereo_a")
 
 
-# Default grids (Section 4 in Fernández-de-Marcos and García-Portugués (2023))
+# Default grids (Section 4 in Fernández-de-Marcos and García-Portugués (2023),
+# except for the Poisson grid, which stops at rho = 0.96 instead of 0.98 due to
+# asymptotic calibration reasons)
 tune_default_grids <- list(
-  "Poisson" = seq_len(49) / 50,
+  "Poisson" = seq_len(48) / 50,
   "Softmax" = c(0.01, seq(0.1, 5, by = 0.1), seq(5.2, 10, by = 0.2), 11:20,
                 seq(25, 50, by = 5)),
   "Stereo" = seq(-1, 1, by = 0.25)

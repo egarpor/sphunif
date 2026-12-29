@@ -41,7 +41,7 @@ library(sphunif)
 unif_test(data = cir_data, type = "Watson") # An htest object
 ```
 
-By default, the calibration of the test statistic is done by Monte Carlo. This can be changed with `p_value = "asymp"` to use the asymptotic distribution:
+By default, the calibration of the test statistic employs the asymptotic distribution. This can be changed with `p_value = "MC"` to calibrate via Monte Carlo (slower, but available for all tests):
 
 ```{r, asymp}
 unif_test(data = cir_data, type = "Watson", p_value = "MC") # Monte Carlo

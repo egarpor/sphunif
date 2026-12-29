@@ -1042,8 +1042,7 @@ var_psi_int <- function(psi, p) {
 
 }
 
-test_that("Null variance equals 2 (n - 1) / n Var[psi(theta_12)] by
-          numerical integration", {
+test_that("Null variance matches numerical integration", {
 
   for (p in 2:5) {
 

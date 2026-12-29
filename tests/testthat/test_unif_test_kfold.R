@@ -204,18 +204,14 @@ test_that("lambda_hat errors with a wrong null_variance", {
   expect_equal(lambda_pois(v["21", ]), lambda_pois(unname(v["21", ])))
   expect_error(lambda_pois(v["21", 3:1]), "must be NULL or \"Poisson.1\"")
 
-  # A grid of length one is named as the statistic
-  v_1 <- null_var_Sobolev(n = 21:22, p = 3, type = "Poisson",
-                          Poisson_rho = 0.5)
-  expect_equal(colnames(v_1), "Poisson")
-  expect_no_error(lambda_hat(data = data, p = 3, type = "Poisson",
-                             folds = folds, Poisson_rho = 0.5,
-                             null_variance = list("Poisson" = v_1)))
-  colnames(v_1) <- "Poisson.1"
-  expect_error(lambda_hat(data = data, p = 3, type = "Poisson", folds = folds,
-                          Poisson_rho = 0.5,
-                          null_variance = list("Poisson" = v_1)),
-               "must be NULL or \"Poisson\"")
+  # Grids of length one: no K-fold test, nothing to select from
+  expect_error(lambda_hat(data = data, p = 3, type = c("Poisson", "Softmax"),
+                          folds = folds, Poisson_rho = 0.5,
+                          Softmax_kappa = 1),
+               "least two values. Grids with less values: Poisson, Softmax")
+  expect_error(unif_test_kfold(data = data, p = 3, type = "Poisson",
+                               folds = folds, Poisson_rho = 0.5),
+               "least two values")
 
 })
 

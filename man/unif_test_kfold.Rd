@@ -50,7 +50,8 @@ Must not contain \code{NA}'s.}
 
 \item{Poisson_rho, Softmax_kappa, Stereo_a}{grids of parameters
 \eqn{\Lambda} for the Poisson, Softmax, and Stereo tests. Only the grids of
-the statistics in \code{type} are used. Default to the corresponding
+the statistics in \code{type} are used, and they must have at least two
+values. Default to the corresponding
 elements of the internal list \code{tune_default_grids}.}
 
 \item{null_variance}{either \code{NULL} (default) or a named list with the

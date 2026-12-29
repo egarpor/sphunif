@@ -38,7 +38,8 @@
 #' \code{names(tune_params)}.
 #' @param Poisson_rho,Softmax_kappa,Stereo_a grids of parameters
 #' \eqn{\Lambda} for the Poisson, Softmax, and Stereo tests. Only the grids of
-#' the statistics in \code{type} are used. Default to the corresponding
+#' the statistics in \code{type} are used, and they must have at least two
+#' values. Default to the corresponding
 #' elements of the internal list \code{tune_default_grids}.
 #' @param null_variance either \code{NULL} (default) or a named list with the
 #' null variances for each \code{type}. Each element is either a vector with the
@@ -193,9 +194,17 @@ lambda_hat <- function(data, p, type, folds,
                        Stereo_a = tune_default_grids$Stereo,
                        null_variance = NULL, K_max = 1e3) {
 
-  # Grids of parameters, by statistic
+  # Grids of parameters, by statistic, with at least two values to select from
   grids <- list("Poisson" = Poisson_rho, "Softmax" = Softmax_kappa,
                 "Stereo" = Stereo_a)
+  short_grid <- lengths(grids[type]) < 2
+  if (any(short_grid)) {
+
+    stop(paste0("The grids of parameters of the K-fold tests must have at ",
+                "least two values. Grids with less values: ",
+                paste(type[short_grid], collapse = ", "), "."))
+
+  }
 
   # Fold sizes |S_k|
   sizes <- lengths(folds)
@@ -219,8 +228,7 @@ lambda_hat <- function(data, p, type, folds,
 
       # Names of the grid as given by null_var_Sobolev(), checked if present
       v <- null_variance[[t]]
-      grid_names <- if (length(grid) == 1) t else
-        paste0(t, ".", seq_along(grid))
+      grid_names <- paste0(t, ".", seq_along(grid))
       v_names <- if (is.matrix(v)) colnames(v) else names(v)
       if (!is.null(v_names) && !identical(v_names, grid_names)) {
 
@@ -496,8 +504,7 @@ stats_MC_sizes <- function(stats_MC, sizes, type, grids, lambda, p, M, ...) {
 
         n_lambda <- length(lambda_m[[t]])
         old <- if (n_lambda == 1) t else paste0(t, ".", seq_len(n_lambda))
-        new <- if (length(grids[[t]]) == 1) t else
-          paste0(t, ".", match(lambda_m[[t]], grids[[t]]))
+        new <- paste0(t, ".", match(lambda_m[[t]], grids[[t]]))
         colnames(stats_m)[match(old, colnames(stats_m))] <- new
 
       }
@@ -529,7 +536,7 @@ stats_MC_fold <- function(stats_MC, type, grids, lambda) {
   cols <- vapply(type, function(t) {
 
     grid <- grids[[t]]
-    if (length(grid) == 1) t else paste0(t, ".", which(grid == lambda[[t]]))
+    paste0(t, ".", which(grid == lambda[[t]]))
 
   }, character(1))
   missing_cols <- !(cols %in% colnames(stats_MC))

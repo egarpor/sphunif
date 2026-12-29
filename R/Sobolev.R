@@ -749,7 +749,7 @@ q_Sobolev <- function(u, p, type, method = c("I", "SW", "HBE", "MC")[1],
 #' \eqn{\mathrm{Var}_{H_0}[\psi] = b_{0, p}(\psi(\cdot; 2\kappa)) -
 #' b_{0, p}^2(\psi(\cdot; \kappa))}{Var_H0[\psi] =
 #' b_{0, p}(\psi(.; 2\kappa)) - b_{0, p}(\psi(.; \kappa))^2} is used.
-#' 
+#'
 #' For \code{type = "Stereo"} and \code{p = 3} the variance is not finite and
 #' \code{Inf} is returned.
 #' @return A named vector with the variances if \code{length(n) == 1};
@@ -965,8 +965,8 @@ sph_stat_Sobolev <- function(X, Psi_in_X = FALSE, p = 0, vk2 = c(0, 0, 1)) {
   Tnk <- matrix(0, nrow = M, ncol = ncol(vk2))
   for (j in seq_len(M)) {
 
-      Tnk[j, nonzero_vk2] <- rowSums(Gegen_polyn(theta = X[, j],
-                                                 k = nonzero_vk2, p = p))
+    Tnk[j, nonzero_vk2] <- rowSums(Gegen_polyn(theta = X[, j],
+                                               k = nonzero_vk2, p = p))
 
   }
 

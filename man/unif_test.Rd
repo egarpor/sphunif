@@ -165,9 +165,8 @@ computation. Each element is either a vector, used
 for all folds, or a matrix whose rows correspond to the fold sizes (in its
 rownames, which must contain all of them) and whose columns correspond to
 the grid. The (col)names of the grid, if not \code{NULL}, must be
-\code{"Poisson.1"}, \code{"Poisson.2"}, ... (or \code{"Poisson"} for a
-grid of length one), and analogously for the other statistics. Defaults to
-\code{NULL} (computed internally).}
+\code{"Poisson.1"}, \code{"Poisson.2"}, ..., and analogously for the other
+statistics. Defaults to \code{NULL} (computed internally).}
 
 \item{...}{If \code{p_value = "MC"} or \code{p_value = "crit_val"}, optional
 performance parameters to be passed to \code{\link{unif_stat_MC}}:

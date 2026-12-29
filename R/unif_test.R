@@ -87,7 +87,7 @@
 #' (random folds).
 #' @param null_variance optional named list with the null variances of the
 #' tunable statistics for their grids of parameters, to avoid their
-#' computation (e.g., in simulations). Each element is either a vector, used
+#' computation. Each element is either a vector, used
 #' for all folds, or a matrix whose rows correspond to the fold sizes (in its
 #' rownames, which must contain all of them) and whose columns correspond to
 #' the grid. The (col)names of the grid, if not \code{NULL}, must be

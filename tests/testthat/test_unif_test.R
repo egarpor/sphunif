@@ -103,6 +103,44 @@ test_that("Vectorization works for Sobolev test with other tests", {
 
 })
 
+test_that("p_value = \"crit_val\" rejects for large statistics, as \"MC\"", {
+
+  # Null statistics and critical values from the same simulation, so that both
+  # calibrations use the same critical values
+  set.seed(42)
+  n_cv <- 100
+  type <- c("Rayleigh", "PCvM")
+  alpha <- c(0.10, 0.05, 0.01)
+  null <- unif_stat_MC(n = n_cv, type = type, p = 3, M = 1e3, alpha = alpha,
+                       return_stats = TRUE, stats_sorted = TRUE)
+  samp_H0 <- r_unif_sph(n = n_cv, p = 3)
+  samp_H1 <- r_alt(n = n_cv, p = 3, alt = "vMF", kappa = 1)
+  for (X in list(samp_H0, samp_H1)) {
+
+    test_cv <- unif_test(X, type = type, p_value = "crit_val", alpha = alpha,
+                         crit_val = null$crit_val_MC)
+    test_mc <- unif_test(X, type = type, p_value = "MC", alpha = alpha,
+                         stats_MC = null$stats_MC)
+    for (t in type) {
+
+      expect_equal(unname(unlist(test_cv[[t]]$crit_val)),
+                   unname(unlist(test_mc[[t]]$crit_val)))
+      expect_equal(unname(test_cv[[t]]$reject), unname(test_mc[[t]]$reject))
+      expect_equal(unname(test_cv[[t]]$reject),
+                   unname(test_cv[[t]]$statistic >=
+                            unlist(test_cv[[t]]$crit_val)))
+
+    }
+
+  }
+
+  # A clear alternative is rejected at all the levels
+  test_cv <- unif_test(samp_H1, type = type, p_value = "crit_val",
+                       alpha = alpha, crit_val = null$crit_val_MC)
+  for (t in type) expect_true(all(test_cv[[t]]$reject))
+
+})
+
 test_that("Errors in edge cases", {
 
   expect_error(unif_test(data = rbind(X2, c(NA, NA))))

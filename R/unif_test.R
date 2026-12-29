@@ -665,7 +665,7 @@ unif_test <- function(data, type = "all", p_value = "asymp",
     }
 
     # Rejection?
-    reject <- rbind(apply(crit_val, 1, function(x) x > stat))
+    reject <- rbind(apply(crit_val, 1, function(x) stat >= x))
 
     # p-values
     p_val <- matrix(NA, nrow = 1, ncol = n_stats)

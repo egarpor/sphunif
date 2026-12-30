@@ -82,7 +82,18 @@
 #'   cumulative distribution function with \code{M} simulated samples.
 #' }
 #' The Imhof method is exact up to the prescribed numerical accuracy. It is
-#' also the most time-consuming method. The density and quantile functions
+#' also the most time-consuming method. Its numerical integration may fail,
+#' e.g., with large degrees of freedom, giving upper tail probabilities of
+#' \code{0.5} or non-positive for some or all \code{x}. Failures are
+#' detected (upper tail probabilities within \code{1e-4} of \code{0.5} that
+#' are impossible by Cantelli's inequality, or where the distribution function
+#' of the Hall--Buckley--Eagleson approximation differs from \code{0.5} by
+#' more than \code{0.01}; or non-positive upper tail probabilities where that
+#' of the Hall--Buckley--Eagleson approximation is larger than
+#' \code{100 * imhof_epsabs}), and replaced by the Hall--Buckley--Eagleson
+#' approximation with a warning. In \code{d_wschisq} and \code{q_wschisq}, a
+#' failure at any evaluation replaces all the output by the
+#' Hall--Buckley--Eagleson approximation. The density and quantile functions
 #' for this approximation are obtained by numerical differentiation and
 #' inversion, respectively, of the approximated distribution.
 #'
@@ -308,8 +319,11 @@ d_wschisq <- function(x, weights, dfs, ncps = 0,
                   imhof_limit = imhof_limit)
 
       }
-      dens <- numDeriv::grad(func = p, x = x, method = grad_method,
-                             method.args = grad_method.args)
+      dens <- with_imhof_fallback(
+        expr = numDeriv::grad(func = p, x = x, method = grad_method,
+                              method.args = grad_method.args),
+        expr_HBE = d_wschisq(x = x, weights = weights, dfs = dfs,
+                             ncps = ncps, method = "HBE"))
       dens <- pmax(dens, 0)
 
     } else if (method == "SW") {
@@ -399,11 +413,59 @@ p_wschisq <- function(x, weights, dfs, ncps = 0,
       ind_safe <- x > 0 & is.finite(x)
       if (any(ind_safe)) {
 
-        prob[ind_safe] <- 1 - unlist(sapply(x[ind_safe], CompQuadForm::imhof,
-                                            lambda = weights, h = dfs,
-                                            delta = ncps, epsabs = imhof_epsabs,
-                                            epsrel = imhof_epsrel,
-                                            limit = imhof_limit)[1, ])
+        # Warnings of CompQuadForm::imhof() are collected for each point, and
+        # emitted afterwards only for the points where Imhof's method is kept
+        warns <- vector("list", sum(ind_safe))
+        upper <- sapply(seq_len(sum(ind_safe)), function(i) {
+          withCallingHandlers(
+            CompQuadForm::imhof(x[ind_safe][i], lambda = weights, h = dfs,
+                                delta = ncps, epsabs = imhof_epsabs,
+                                epsrel = imhof_epsrel,
+                                limit = imhof_limit)$Qq,
+            warning = function(w) {
+              warns[[i]] <<- c(warns[[i]], conditionMessage(w))
+              invokeRestart("muffleWarning")
+            })
+        })
+        prob[ind_safe] <- 1 - upper
+
+        # The numerical integration of Imhof's method may fail (e.g., with
+        # large degrees of freedom), returning upper tail probabilities of
+        # 0.5 ("stuck" values; observed deviations from 0.5 of at most ~1e-5
+        # per standard deviation from the mean), or non-positive ones where
+        # the tail is not negligible. The failure may affect only some x
+        # (e.g., Softmax weights with p = 21 and kappa = 25 are stuck within
+        # one standard deviation of the mean, but not at two). Detection:
+        # A. Stuck values at more than 1.2 standard deviations from the mean,
+        #    impossible by Cantelli's inequality (upper tail <= 0.41).
+        # B. Stuck values where the HBE approximation of the distribution
+        #    function differs from 0.5 by more than 0.01. A correct value of
+        #    ~0.5 lies at the median, where HBE is accurate (errors below
+        #    1e-3 in the cases checked), so it is kept.
+        # C. Non-positive upper tails where the HBE approximation is
+        #    larger than 100 * imhof_epsabs.
+        # Failures are replaced by the HBE approximation
+        x_safe <- x[ind_safe]
+        prob_HBE <- p_wschisq(x = x_safe, weights = weights, dfs = dfs,
+                              ncps = ncps, method = "HBE")
+        mu <- sum(weights * (dfs + ncps))
+        sigma <- sqrt(2 * sum(weights^2 * (dfs + 2 * ncps)))
+        stuck <- abs(upper - 0.5) < 1e-4
+        far <- abs(x_safe - mu) > 1.2 * sigma
+        fail <- (stuck & far) | (stuck & abs(prob_HBE - 0.5) > 0.01) |
+          (upper <= 0 & 1 - prob_HBE > 100 * imhof_epsabs)
+        for (msg in unique(unlist(warns[!fail]))) {
+
+          warning(msg, call. = FALSE)
+
+        }
+        if (any(fail)) {
+
+          prob[ind_safe][fail] <- prob_HBE[fail]
+          warning(imhof_fallback_warning(n_fail = sum(fail),
+                                         n = sum(ind_safe)))
+
+        }
 
       }
 
@@ -566,10 +628,13 @@ q_wschisq <- function(u, weights, dfs, ncps = 0,
                      imhof_limit = imhof_limit) - v)^2
 
         }
-        q <- sapply(seq_along(u), function(i) {
-          exp(nlm(f = F_v, p = q[i], v = u[i], fscale = 0,
-                  gradtol = nlm_gradtol, iterlim = nlm_iterlim)$estimate)
-        })
+        q <- with_imhof_fallback(
+          expr = sapply(seq_along(u), function(i) {
+            exp(nlm(f = F_v, p = q[i], v = u[i], fscale = 0,
+                    gradtol = nlm_gradtol, iterlim = nlm_iterlim)$estimate)
+          }),
+          expr_HBE = q_wschisq(u = u, weights = weights, dfs = dfs,
+                               ncps = ncps, method = "HBE"))
 
       }
 
@@ -734,5 +799,59 @@ cutoff_wschisq <- function(thre = 1e-4, weights, dfs, ncps = 0, log = FALSE,
   }))
   rownames(cutoffs) <- thre
   return(as.data.frame(cutoffs))
+
+}
+
+
+# Warning (of class "imhof_fallback") for failures of Imhof's method in
+# p_wschisq(), replaced by the HBE approximation at n_fail out of n points
+# (or at all of them, if n_fail = NULL)
+imhof_fallback_warning <- function(n_fail = NULL, n = NULL) {
+
+  where <- if (is.null(n_fail)) "" else
+    paste0(" at ", n_fail, " out of ", n, " evaluation points")
+  msg <- paste0("Imhof's method failed (numerical integration)", where,
+                ", likely due to large degrees of freedom. The ",
+                "Hall-Buckley-Eagleson approximation (method = \"HBE\") was ",
+                "used instead", if (is.null(n_fail)) "" else " at those points",
+                ". Monte Carlo calibration is an exact alternative.")
+  structure(class = c("imhof_fallback", "warning", "condition"),
+            list(message = msg, call = NULL))
+
+}
+
+
+# Evaluates expr, which calls p_wschisq(method = "I") repeatedly (numerical
+# differentiation or inversion). If any of these calls fell back to HBE,
+# returns expr_HBE (lazily evaluated) instead, with a single warning; other
+# warnings of expr are then dropped. Otherwise, expr's warnings are emitted
+# once each
+with_imhof_fallback <- function(expr, expr_HBE) {
+
+  fallback <- FALSE
+  warns <- character()
+  res <- withCallingHandlers(expr, warning = function(w) {
+    if (inherits(w, "imhof_fallback")) {
+      fallback <<- TRUE
+    } else {
+      warns <<- c(warns, conditionMessage(w))
+    }
+    invokeRestart("muffleWarning")
+  })
+  if (fallback) {
+
+    warning(imhof_fallback_warning())
+    res <- expr_HBE
+
+  } else {
+
+    for (msg in unique(warns)) {
+
+      warning(msg, call. = FALSE)
+
+    }
+
+  }
+  return(res)
 
 }

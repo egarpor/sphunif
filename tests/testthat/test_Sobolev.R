@@ -250,7 +250,7 @@ test_that("Softmax weights for large K_max: no besselI underflow warnings", {
 
 test_that("psi_tilde_0_Sobolev equals the closed forms of the full series", {
 
-  # Poisson and Softmax: closed forms of psi(0) - b_0, recovered with K_max large
+  # Poisson, Softmax: closed forms of psi(0) - b_0, recovered with K_max large
   for (p in c(2, 3, 6)) {
     for (rho in c(0.3, 0.7)) {
       b_0 <- (1 - rho)^(p - 1) / (1 + rho)

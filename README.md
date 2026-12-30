@@ -355,6 +355,14 @@ reproduces the data application in García-Portugués, Navarro-Esteban,
 and Cuesta-Albertos (2021) regarding the testing of the uniformity of
 locations for craters in Venus.
 
+### *On new omnibus tests of uniformity on the hypersphere*
+
+The script
+[simulations-kfold.R](https://github.com/egarpor/sphunif/blob/master/simulations/simulations-kfold.R)
+reproduces the empirical sizes (Table 4) and the power comparisons of
+the $K$-fold tests for several $K$ (Figure 1) and with competing tests
+(Figure 2) in Fernández-de-Marcos and García-Portugués (2023).
+
 ### *A stereographic test of spherical uniformity*
 
 The script
@@ -391,6 +399,10 @@ Fernández-de-Marcos, A. and García-Portugués, E. (2024). A stereographic
 test of spherical uniformity. *Statistics and Probability Letters*,
 215:110218.
 [doi:10.1016/j.spl.2024.110218](https://doi.org/10.1016/j.spl.2024.110218).
+
+Fernández-de-Marcos, A. and García-Portugués, E. (2023). On new omnibus
+tests of uniformity on the hypersphere. *Test*, 32(4):1508–1529.
+[doi:10.1007/s11749-023-00882-x](https://doi.org/10.1007/s11749-023-00882-x).
 
 García-Portugués, E., Navarro-Esteban, P., and Cuesta-Albertos, J. A.
 (2023). On a projection-based class of uniformity tests on the

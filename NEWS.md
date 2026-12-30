@@ -57,3 +57,12 @@
 # sphunif 1.4.4
 
 * Add `cmb` dataset
+
+# sphunif 1.4.5
+
+* Add the K-fold data-driven tests `unif_test(tune = TRUE)` for `"Poisson"`, `"Softmax"`, and `"Stereo"`. New arguments `tune`, `K_fold`, `folds`, and `null_variance` in `unif_test()`.
+* Improve Imhof's method when it fails numerically (e.g., with large degrees of freedom). `p_wschisq()`, `d_wschisq()`, and `q_wschisq()` detect these failures by comparison with the Hall--Buckley--Eagleson approximation, and use it instead, with a warning.
+* Fix `unif_test(p_value = "crit_val")`, which rejected the null hypothesis when the statistic was below the critical value instead of above it.
+* Silence the `besselI()` underflow warnings in the Softmax weights of `weights_dfs_Sobolev()`, which were emitted, one per term, by `unif_test(type = "Softmax", p_value = "asymp")` and by `unif_test(type = "Softmax", tune = TRUE)`.
+* Compute asymptotic distributions of U-statistics `"Poisson"` and `"Softmax"` (`p_sph_stat_Poisson()`, `p_sph_stat_Softmax()`, their `d_*` and circular versions) using the U- to V-statistic centering of the *truncated* series, as for `"Stereo"`, instead of the full series.
+* Add replication codes for Fernández-de-Marcos and García-Portugués (2023).

@@ -381,7 +381,7 @@ unif_test(data = samp_sph, type = "CCF09", p_value = "MC",
 samp_sph <- r_unif_sph(n = 50, p = 3)
 unif_test(data = samp_sph, type = c("Rayleigh", "Poisson", "Softmax"),
           tune = TRUE, K_fold = 3, Poisson_rho = seq(0.1, 0.9, 0.2),
-          Softmax_kappa = c(0.5, 1, 5, 10), verbose = FALSE)
+          Softmax_kappa = c(0.5, 1, 5, 10))
 
 # Given folds and Monte Carlo calibration
 folds <- split(sample(50), rep(1:3, length.out = 50))

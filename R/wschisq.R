@@ -88,7 +88,7 @@
 #' detected (upper tail probabilities within \code{1e-4} of \code{0.5} that
 #' are impossible by Cantelli's inequality, or where the distribution function
 #' of the Hall--Buckley--Eagleson approximation differs from \code{0.5} by
-#' more than \code{0.01}; or non-positive upper tail probabilities where that
+#' more than \code{0.025}; or non-positive upper tail probabilities where that
 #' of the Hall--Buckley--Eagleson approximation is larger than
 #' \code{100 * imhof_epsabs}), and replaced by the Hall--Buckley--Eagleson
 #' approximation with a warning. In \code{d_wschisq} and \code{q_wschisq}, a
@@ -439,9 +439,9 @@ p_wschisq <- function(x, weights, dfs, ncps = 0,
         # A. Stuck values at more than 1.2 standard deviations from the mean,
         #    impossible by Cantelli's inequality (upper tail <= 0.41).
         # B. Stuck values where the HBE approximation of the distribution
-        #    function differs from 0.5 by more than 0.01. A correct value of
-        #    ~0.5 lies at the median, where HBE is accurate (errors below
-        #    1e-3 in the cases checked), so it is kept.
+        #    function differs from 0.5 by more than 0.025. A correct value of
+        #    ~0.5 lies at the median, where HBE is accurate (errors of up to
+        #    ~0.008, at p = 2, in the Sobolev nulls checked), so it is kept.
         # C. Non-positive upper tails where the HBE approximation is
         #    larger than 100 * imhof_epsabs.
         # Failures are replaced by the HBE approximation
@@ -452,7 +452,7 @@ p_wschisq <- function(x, weights, dfs, ncps = 0,
         sigma <- sqrt(2 * sum(weights^2 * (dfs + 2 * ncps)))
         stuck <- abs(upper - 0.5) < 1e-4
         far <- abs(x_safe - mu) > 1.2 * sigma
-        fail <- (stuck & far) | (stuck & abs(prob_HBE - 0.5) > 0.01) |
+        fail <- (stuck & far) | (stuck & abs(prob_HBE - 0.5) > 0.025) |
           (upper <= 0 & 1 - prob_HBE > 100 * imhof_epsabs)
         for (msg in unique(unlist(warns[!fail]))) {
 

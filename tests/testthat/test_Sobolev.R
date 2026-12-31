@@ -304,34 +304,37 @@ test_that("Truncated series with truncated centering approximate the full
   x_pois <- seq(-0.1, 0.3, by = 0.05)
   x_soft <- seq(-0.5, 2, by = 0.25)
   for (p in c(2, 3, 6)) {
-    ref <- suppressWarnings(suppressMessages(
-      p_sph_stat_Poisson(x_pois, p = p, rho = 0.9, K_max = 1e4)))
-    expect_equal(suppressWarnings(suppressMessages(
-      p_sph_stat_Poisson(x_pois, p = p, rho = 0.9, K_max = 50))), ref,
-      tolerance = 1e-3)
-    ref <- suppressWarnings(suppressMessages(
-      p_sph_stat_Softmax(x_soft, p = p, kappa = 20, K_max = 1e4)))
-    expect_equal(suppressWarnings(suppressMessages(
-      p_sph_stat_Softmax(x_soft, p = p, kappa = 20, K_max = 10))), ref,
-      tolerance = 1e-3)
+    ref <- suppressWarnings(
+      p_sph_stat_Poisson(x_pois, p = p, rho = 0.9, K_max = 1e4,
+                         verbose = FALSE))
+    expect_equal(suppressWarnings(
+      p_sph_stat_Poisson(x_pois, p = p, rho = 0.9, K_max = 50,
+                         verbose = FALSE)), ref, tolerance = 1e-3)
+    ref <- suppressWarnings(
+      p_sph_stat_Softmax(x_soft, p = p, kappa = 20, K_max = 1e4,
+                         verbose = FALSE))
+    expect_equal(suppressWarnings(
+      p_sph_stat_Softmax(x_soft, p = p, kappa = 20, K_max = 10,
+                         verbose = FALSE)), ref, tolerance = 1e-3)
   }
   for (p in 2:3) {
-    ref <- suppressWarnings(suppressMessages(
-      d_sph_stat_Poisson(x_pois, p = p, rho = 0.9, K_max = 1e4)))
-    expect_equal(suppressWarnings(suppressMessages(
-      d_sph_stat_Poisson(x_pois, p = p, rho = 0.9, K_max = 50))), ref,
-      tolerance = 1e-3)
+    ref <- suppressWarnings(
+      d_sph_stat_Poisson(x_pois, p = p, rho = 0.9, K_max = 1e4,
+                         verbose = FALSE))
+    expect_equal(suppressWarnings(
+      d_sph_stat_Poisson(x_pois, p = p, rho = 0.9, K_max = 50,
+                         verbose = FALSE)), ref, tolerance = 1e-3)
   }
 
   # Circular versions coincide with the spherical ones for p = 2
-  expect_equal(suppressMessages(p_cir_stat_Poisson(x_pois, rho = 0.9,
-                                                   K_max = 50)),
-               suppressMessages(p_sph_stat_Poisson(x_pois, p = 2, rho = 0.9,
-                                                   K_max = 50)))
-  expect_equal(suppressMessages(d_cir_stat_Softmax(x_soft, kappa = 20,
-                                                   K_max = 10)),
-               suppressMessages(d_sph_stat_Softmax(x_soft, p = 2, kappa = 20,
-                                                   K_max = 10)))
+  expect_equal(p_cir_stat_Poisson(x_pois, rho = 0.9, K_max = 50,
+                                  verbose = FALSE),
+               p_sph_stat_Poisson(x_pois, p = 2, rho = 0.9, K_max = 50,
+                                  verbose = FALSE))
+  expect_equal(d_cir_stat_Softmax(x_soft, kappa = 20, K_max = 10,
+                                  verbose = FALSE),
+               d_sph_stat_Softmax(x_soft, p = 2, kappa = 20, K_max = 10,
+                                  verbose = FALSE))
 
 })
 

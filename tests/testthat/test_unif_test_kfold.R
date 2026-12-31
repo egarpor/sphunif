@@ -407,7 +407,7 @@ test_that("Cached stats_MC equals the internal Monte Carlo", {
 
     }
   }
-  expect_error(suppressMessages(
+  expect_error(quiet(
     unif_test(X, type = "Poisson", tune = TRUE, folds = folds,
               Poisson_rho = grid$Poisson, p_value = "MC", M = M,
               stats_MC = stats_MC[, "Softmax.1", drop = FALSE])),

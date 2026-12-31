@@ -278,7 +278,7 @@ test_that("Errors and warnings with tune = TRUE", {
   expect_error(unif_test(samp_kf_sph, type = "Poisson", K = 3))
   expect_error(quiet(unif_test(samp_kf_sph, type = "Poisson", tune = TRUE,
                                K_fold = 30)))
-  expect_warning(suppressMessages(
+  expect_warning(quiet(
     unif_test(samp_kf_sph, type = c("Poisson", "Stereo"), tune = TRUE,
               K_fold = K_kf, Poisson_rho = grid_kf$Poisson)),
     "Omitting the following statistics")

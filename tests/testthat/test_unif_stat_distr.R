@@ -96,17 +96,14 @@ test_that("Warnings in edge cases", {
 
 test_that("Coherency of unif_stat_distr() vs. p_Sobolev()", {
 
-  # Sobolev tests
-  type_Sobolev_2 <- c("Watson", "Rothman", "Hermans_Rasson", "Pycke_q")
-  type_Sobolev_p <- c("Ajne", "Gine_Gn", "Gine_Fn", "Bakshaev", "Riesz",
-                      "PCvM", "PAD", "PRt", "Poisson", "Softmax",
-                      "Stein", "Stereo", "Sobolev")
+  # Sobolev tests: internal type_Sobolev_2 and type_Sobolev_p
 
+  # unif_stat_distr() has no verbose argument: the truncation messages of the
+  # Sobolev series are silenced here
   x <- c(0, 0.1, 0.5, 2, 5)
-  tail_asymp_p2 <- unif_stat_distr(x = x, p = 2, n = 0,
-                                   type = type_Sobolev_2,
-                                   approx = "asymp",
-                                   K_max = 1e2, method = "HBE")
+  tail_asymp_p2 <- suppressMessages(
+    unif_stat_distr(x = x, p = 2, n = 0, type = type_Sobolev_2,
+                    approx = "asymp", K_max = 1e2, method = "HBE"))
   tail_Sobolev_2 <- sapply(type_Sobolev_2, function(t) {
     p_Sobolev(x = x, p = 2, K_max = 1e2, method = "HBE", thre = 0, type = t,
               verbose = FALSE)
@@ -115,10 +112,9 @@ test_that("Coherency of unif_stat_distr() vs. p_Sobolev()", {
   expect_equal(tail_asymp_p2, tail_Sobolev_2, tolerance = 1e-2)
 
   x <- c(0, 0.1, 0.5, 2, 5)
-  tail_asymp_p4 <- unif_stat_distr(x = x, p = 4,
-                                   type = type_Sobolev_p,
-                                   approx = "asymp",
-                                   K_max = 1e2, method = "HBE")
+  tail_asymp_p4 <- suppressMessages(
+    unif_stat_distr(x = x, p = 4, type = type_Sobolev_p, approx = "asymp",
+                    K_max = 1e2, method = "HBE"))
   tail_Sobolev_p4 <- sapply(type_Sobolev_p, function(t) {
 
     if (t %in% c("Poisson", "Softmax", "Stereo")) {

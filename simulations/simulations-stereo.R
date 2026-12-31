@@ -1,157 +1,190 @@
+## Power under the UAD alternative of the 10-fold tuned tests (Poisson,
+## Softmax, and Stereo) and fixed-parameter competitors.
+##  Table 1 of Fernández-de-Marcos, A. and García-Portugués, E. (2024).
+## A stereographic test of spherical uniformity. arXiv:2405.13531.
+##
+## Usage (from the package root):
+##   Rscript simulations/simulations-stereo.R
+## Environment variables:
+##  - SIM_P (ambient dimensions, comma-separated, default "3,4")
+##  - SIM_M (replicates of the alternative, default 1e4)
+##  - SIM_M_NULL (null replicates, default 1e5)
+##  - SIM_CORES (default detectCores() - 1)
+##  - SIM_RES_DIR (default simulations/res)
+## Results are saved in SIM_RES_DIR.
+
 library(sphunif)
-library(progress)
-library(progressr)
-
-# Load unif_test_cv function
-setwd(dirname(rstudioapi::getSourceEditorContext()$path))
-source("unif_test_cv.R")
-
-# Progress bar
-handlers(handler_progress(
-  format = paste("(:spin) [:bar] :percent Iter: :current/:total Rate:",
-                 ":tick_rate iter/sec ETA: :eta Elapsed: :elapsedfull"),
-  clear = FALSE))
+library(parallel)
 
 ## Simulation setup
 
+env_num <- function(x, default) as.numeric(Sys.getenv(x, default))
 seed <- 12345 # Random seed
-p <- 4 # Ambient space dimension
+p_all <- as.numeric(strsplit(Sys.getenv("SIM_P", "3,4"), ",")[[1]])
 n <- 100 # Sample size
-M <- 1e4 # Monte Carlo samples
+M <- env_num("SIM_M", 1e4) # Monte Carlo samples
+# Null statistics for critical values and K-fold calibration
+M_null <- env_num("SIM_M_NULL", 1e5)
+cores <- env_num("SIM_CORES", max(1, detectCores() - 1))
+res_dir <- Sys.getenv("SIM_RES_DIR", "simulations/res")
+dir.create(res_dir, showWarnings = FALSE, recursive = TRUE)
 
 alpha <- 0.05 # Significance level
-stat_list <- c("Rayleigh", "Bingham", "Softmax", "Poisson", "Stereo")
-Poisson_rho <- c(0.25, 0.5, 0.75)
-Softmax_kappa <- c(1, 5, 10)
+
+# Fixed-parameter tests of Table 1
+stat_list <- c("Rayleigh", "Bingham", "Stereo")
 Stereo_a <- c(-1, 0, 1)
-
-## CV tests
-
-K <- 10 # Number of folds
-# Grids of parameters
-Poisson_grid <- seq(0.02, 0.98, 0.02)
-Softmax_grid <- c(1e-3, 1e-2, seq(0.1, 1, 0.1),
-                  seq(1.2, 10, 0.2), seq(11, 30, 1),
-                  seq(35, 60, 5))
-Stereo_grid <- seq(-1, 1, 0.1)
-
-## Statistics under H_0
-
-# Monte Carlo M = 10^5 exact-n alpha quantiles
-with_progress({
-  q_H0 <- unif_stat_MC(n = n, p = p, type = c(stat_list),
-                       Poisson_rho = Poisson_rho,
-                       Softmax_kappa = Softmax_kappa,
-                       Stereo_a = Stereo_a, M = 1e5, alpha = alpha,
-                       cores = 4)$crit_val_MC
-})
-
-# Monte Carlo M = 10^5 exact-n_{K-1} samples to compute critical values in
-# CV tests
-with_progress({
-  stats_MC <- unif_stat_MC(n = n - round(n / K), type = avail_sph_cv_tests,
-                           p = p, M = 1e5, return_stats = TRUE,
-                           stats_sorted = TRUE, Poisson_rho = Poisson_grid,
-                           Softmax_kappa = Softmax_grid,
-                           Stereo_a = Stereo_grid, cores = 4)$stats_MC
-})
-
-# Pre-compute null variance for each statistic
-null_variance <- sapply(avail_sph_cv_tests, function(stat_type) {
-
-  lambda_grid <- switch(stat_type,
-                        "Poisson" = Poisson_grid,
-                        "Softmax" = Softmax_grid,
-                        "Stereo" = Stereo_grid)
-
-  if (p == 3 && stat_type == "Stereo") {
-
-    # Since null variance is non finite, do not reescale the score with it.
-    return(rep(1, length(lambda_grid)))
-
-  }
-
-  return(null_var(n = round(n / K), p = p, type = stat_type,
-                  lambda_grid = lambda_grid))
-
-})
-
-## Simulation under H_1
 
 # UAD simulation parameters
 theta_list <- c(1, 10, 20, 45, 90, 135, 180)
 
-stat_names <- colnames(q_H0)
-emp_rej_antipodal <- array(dim = c(length(theta_list), length(stat_names)),
-                           dimnames = list(theta_list, stat_names))
-emp_rej_antipodal_cv <- array(dim = c(length(theta_list),
-                                      length(avail_sph_cv_tests)),
-                              dimnames = list(theta_list, avail_sph_cv_tests))
+msg <- function(...) message(format(Sys.time(), "[%H:%M:%S] "), ...)
 
-for (theta_deg in theta_list) {
+## K-fold tests
 
-  # Progress
-  print(paste0("r = ", theta_deg, "º"))
+K <- 10 # Number of folds
 
-  # Concentration parameter
-  kappa <- pi - theta_deg * pi / 180
+# Grids of parameters:
+grids_all <- sphunif:::tune_default_grids
+grids_all$Poisson <- seq_len(49) / 50
+grids_all$Stereo <- Stereo_a
+tune_params <- sphunif:::tune_params
 
-  # Simulation of UAD sample
-  set.seed(seed)
-  samp <- r_alt(n = n, p = p, M = M, alt = "UAD", kappa = kappa)
 
-  # Non-CV statistics computation
-  stat <- unif_stat(data = samp, type = stat_list,
-                    Poisson_rho = Poisson_rho,
-                    Softmax_kappa = Softmax_kappa,
-                    Stereo_a = Stereo_a)
+## Simulation for a dimension p
 
-  # Power
-  for (s in stat_names) {
+sim_stereo <- function(p) {
 
-    emp_rej_antipodal[as.character(theta_deg), s] <-
-      mean(stat[, s] > q_H0[as.character(alpha), s])
+  msg("p = ", p)
+  kfold_types <- if (p == 2) c("Poisson", "Softmax") else
+    c("Poisson", "Softmax", "Stereo")
+  grids <- grids_all[kfold_types]
+  grid_args <- setNames(grids, tune_params[kfold_types])
+
+  # Monte Carlo exact-n alpha quantiles of the fixed-parameter tests, cached
+  # in res_dir
+  crit_file <- file.path(res_dir, sprintf("stereo_crit_q%d_M%d.rds", p - 1,
+                                          M_null))
+  if (file.exists(crit_file)) {
+
+    msg("Critical values of the fixed-parameter tests: loaded from ",
+        crit_file)
+    q_H0 <- readRDS(crit_file)
+
+  } else {
+
+    msg("Critical values of the fixed-parameter tests")
+    set.seed(seed + p)
+    q_H0 <- unif_stat_MC(n = n, p = p, type = stat_list, Stereo_a = Stereo_a,
+                         M = M_null, alpha = alpha, cores = cores)$crit_val_MC
+    saveRDS(q_H0, crit_file)
 
   }
 
-  # K-fold tests computation
-  cv_reject <- array(dim = c(M, length(avail_sph_cv_tests)),
-                     dimnames = list(1:M, avail_sph_cv_tests))
+  # Monte Carlo exact-n null statistics at n - n / K for the whole grids, as a
+  # list named by the sample size of the tests on S \ S_k (all the folds have
+  # size n / K). Seeded apart from the critical values, so they do not depend
+  # on whether these were loaded
+  msg("Null statistics of the K-fold tests")
+  set.seed(seed + 100 + p)
+  stats_MC <- do.call(unif_stat_MC,
+                      c(list(n = n - n / K, type = kfold_types, p = p,
+                             M = M_null, return_stats = TRUE,
+                             stats_sorted = TRUE, cores = cores),
+                        grid_args))$stats_MC
+  stats_MC <- setNames(list(stats_MC), n - n / K)
 
-  # CV statistics computation
-  for (i in 1:M) {
+  # Null variances on the folds S_k (Inf for Stereo with p = 3: the parameter
+  # is then selected with the unstandardized statistic)
+  null_variance <- lapply(kfold_types, function(t) {
+    do.call(sphunif:::null_var_Sobolev,
+            c(list(n = n / K, p = p, type = t), grid_args[tune_params[[t]]]))
+  })
+  names(null_variance) <- kfold_types
+
+  stat_names <- colnames(q_H0)
+  emp_rej_antipodal <- array(dim = c(length(theta_list), length(stat_names)),
+                             dimnames = list(theta_list, stat_names))
+  emp_rej_antipodal_cv <- array(dim = c(length(theta_list),
+                                        length(kfold_types)),
+                                dimnames = list(theta_list, kfold_types))
+
+  for (theta_deg in theta_list) {
 
     # Progress
-    if ((100 * i / M) %% 20 == 0) print(100 * i / M)
+    msg("p = ", p, ", theta = ", theta_deg, "º")
 
-    cv_test <- unif_test_cv(data = samp[, , i], type = stat_list, K = K,
-                            p_value = "MC", alpha = alpha,
-                            stats_MC = stats_MC, null_variance = null_variance,
-                            Poisson_rho = Poisson_grid,
-                            Softmax_kappa = Softmax_grid,
-                            Stereo_a = Stereo_grid,
-                            seed_fold = seed)
-    for (s in avail_sph_cv_tests) {
+    # Cap angle of the UAD about the antipodes
+    kappa <- pi - theta_deg * pi / 180
 
-      cv_reject[i, s] <- cv_test[[s]][["reject"]]
+    # Simulation of UAD sample
+    set.seed(seed)
+    samp <- r_alt(n = n, p = p, M = M, alt = "UAD", kappa = kappa)
+
+    # New random folds for each replicate, drawn after the samples and before
+    # the parallelization (so the results do not depend on the number of
+    # cores)
+    folds_list <- lapply(seq_len(M), function(i) {
+      sphunif:::k_fold_split(n = n, K_fold = K)
+    })
+
+    # Fixed-parameter statistics computation
+    stat <- unif_stat(data = samp, type = stat_list, Stereo_a = Stereo_a)
+
+    # Power
+    for (s in stat_names) {
+
+      emp_rej_antipodal[as.character(theta_deg), s] <-
+        mean(stat[, s] > q_H0[as.character(alpha), s])
 
     }
 
+    # K-fold tests computation.
+    cv_reject <- mclapply(seq_len(M), function(i) {
+
+      test_args <- c(list(data = samp[, , i, drop = FALSE],
+                          type = kfold_types, tune = TRUE, K_fold = K,
+                          folds = folds_list[[i]],
+                          p_value = "MC", M = M_null, stats_MC = stats_MC,
+                          null_variance = null_variance),
+                     grid_args)
+      cv_test <- do.call(unif_test, test_args)
+      if (length(kfold_types) == 1) cv_test <- setNames(list(cv_test),
+                                                        kfold_types)
+      # Rejection at level alpha from the HMP p-value
+      sapply(kfold_types, function(s) cv_test[[s]]$p.value < alpha)
+
+    }, mc.cores = cores)
+    if (inherits(cv_reject[[1]], "try-error")) stop(cv_reject[[1]])
+    cv_reject <- do.call(rbind, cv_reject)
+
+    # Power
+    emp_rej_antipodal_cv[as.character(theta_deg), ] <-
+      colMeans(cv_reject[, kfold_types, drop = FALSE])
+
   }
 
-  # Power
-  for (s in avail_sph_cv_tests) {
-
-    emp_rej_antipodal_cv[as.character(theta_deg), s] <- mean(cv_reject[, s])
-
-  }
+  # Table 1 layout
+  colnames(emp_rej_antipodal_cv) <- paste0(kfold_types, " (", K, "-CV)")
+  cbind(emp_rej_antipodal[, c("Rayleigh", "Bingham")],
+        emp_rej_antipodal_cv,
+        emp_rej_antipodal[, grep("^Stereo", stat_names), drop = FALSE])
 
 }
 
-## Show results
-colnames(emp_rej_antipodal_cv) <- paste0(avail_sph_cv_tests," (", K, "-CV)")
+## Run and show results
+
+res <- lapply(p_all, sim_stereo)
+names(res) <- paste0("p = ", p_all)
+saveRDS(list(power = res, p = p_all, n = n, M = M, M_null = M_null, K = K,
+             grids = grids_all),
+        file.path(res_dir, sprintf("stereo_uad_p%s_M%d.rds",
+                                   paste(p_all, collapse = "-"), M)))
 
 # Rejection rate in percentage
-print(cbind(emp_rej_antipodal[, c("Rayleigh", "Bingham")],
-            emp_rej_antipodal_cv,
-            emp_rej_antipodal[, c("Stereo.1", "Stereo.2", "Stereo.3")])) * 100
+for (p_name in names(res)) {
+
+  cat("\n", p_name, "\n")
+  print(round(100 * res[[p_name]], 2))
+
+}

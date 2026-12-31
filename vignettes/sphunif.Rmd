@@ -41,7 +41,7 @@ library(sphunif)
 unif_test(data = cir_data, type = "Watson") # An htest object
 ```
 
-By default, the calibration of the test statistic is done by Monte Carlo. This can be changed with `p_value = "asymp"` to use the asymptotic distribution:
+By default, the calibration of the test statistic employs the asymptotic distribution. This can be changed with `p_value = "MC"` to calibrate via Monte Carlo (slower, but available for all tests):
 
 ```{r, asymp}
 unif_test(data = cir_data, type = "Watson", p_value = "MC") # Monte Carlo
@@ -100,6 +100,91 @@ hyp_data <- r_unif_sph(n = 30, p = 10)
 
 # Test
 unif_test(data = hyp_data, type = "Rayleigh", p_value = "asymp")
+```
+
+## Data-driven tuning: K-fold tests
+
+The Poisson-kernel (`"Poisson"`), Softmax (`"Softmax"`), and stereographic projection (`"Stereo"`) tests depend on a parameter (`Poisson_rho`, `Softmax_kappa`, and `Stereo_a`, respectively). Their power depends strongly on it, and the best value depends on the unknown alternative. With `tune = TRUE`, `unif_test()` chooses the parameter from the data using the $K$-fold procedure of @Fernandez-de-Marcos2023:
+
+1. The sample is split at random into $K$ folds $\mathcal{S}_1, \ldots, \mathcal{S}_K$ (argument `K_fold`).
+2. On each fold $\mathcal{S}_k$, the parameter $\hat\lambda_k$ is the value in a grid that maximizes the test statistic standardized by its null standard deviation.
+3. The test with parameter $\hat\lambda_k$ is applied to the rest of the sample, $\mathcal{S} \setminus \mathcal{S}_k$.
+4. The $K$ resulting $p$-values are combined into a single $p$-value with the harmonic mean $p$-value of @Wilson2019.
+
+Each fold is used either for choosing the parameter or for testing, never both, so the combined test keeps its nominal level.
+
+For example, consider an axial sample on $S^2$, drawn from a Watson distribution. The Rayleigh test is blind to this alternative, and the Softmax test with its default $\kappa = 1$ has modest power:
+
+```{r, kfold_data}
+# Axial alternative on S^2
+set.seed(987202226)
+ax_data <- r_alt(n = 100, p = 3, alt = "W", kappa = 2)[, , 1]
+
+# Fixed-parameter tests
+unif_test(data = ax_data, type = c("Rayleigh", "Softmax"))
+```
+
+The 5-fold Softmax test picks larger values of $\kappa$ and gives a smaller $p$-value:
+
+```{r, kfold_softmax}
+set.seed(1) # The folds are random
+kfold <- unif_test(data = ax_data, type = "Softmax", tune = TRUE, K_fold = 5)
+kfold
+```
+
+Besides the combined `$p.value`, the `htest` object stores the results of each fold: the selected parameters, the statistics and $p$-values of the tests on $\mathcal{S} \setminus \mathcal{S}_k$, and the folds themselves. The grid is stored in `$param`:
+
+```{r, kfold_folds}
+kfold$fold_params
+kfold$fold_statistics
+kfold$fold_p.values
+lengths(kfold$folds)
+```
+
+To reproduce a test, set the seed before calling `unif_test()`, as above, or supply the folds with `folds`:
+
+```{r, kfold_reprod}
+kfold2 <- unif_test(data = ax_data, type = "Softmax", tune = TRUE,
+                    folds = kfold$folds)
+kfold2$fold_params
+```
+
+### Calibration
+
+The tests on $\mathcal{S} \setminus \mathcal{S}_k$ can be calibrated by the asymptotic distribution (`p_value = "asymp"`, the default, used above) or by Monte Carlo (`p_value = "MC"`). With Monte Carlo, the null distribution is simulated at the sample size of the tests, $n - |\mathcal{S}_k|$, not at $n$. Rejection based on critical values (`p_value = "crit_val"`) is not available for tuned tests.
+
+```{r, kfold_calib}
+set.seed(1)
+unif_test(data = ax_data, type = "Poisson", tune = TRUE, K_fold = 5,
+          p_value = "asymp")
+set.seed(1)
+unif_test(data = ax_data, type = "Poisson", tune = TRUE, K_fold = 5,
+          p_value = "MC", M = 1e3)
+```
+
+### Grids of parameters
+
+With `tune = TRUE`, the arguments `Poisson_rho`, `Softmax_kappa`, and `Stereo_a` are the grids where the parameters are searched. They default to $\rho \in \{0.02, 0.04, \ldots, 0.96\}$, $\kappa \in \{0.01, 0.1, 0.2, \ldots, 50\}$, and $a \in \{-1, -0.75, \ldots, 1\}$; see `?unif_test`. Smaller grids can be given instead:
+
+```{r, kfold_grids}
+set.seed(1)
+kfold_grid <- unif_test(data = ax_data, type = "Poisson", tune = TRUE,
+                        K_fold = 5, p_value = "asymp",
+                        Poisson_rho = c(0.25, 0.5, 0.75))
+kfold_grid$fold_params
+kfold_grid$param
+```
+
+A grid needs at least two values. A tunable test given a single value is run with that fixed parameter on the whole sample.
+
+### Mixing tuned and fixed-parameter tests
+
+Only the tunable tests in `type` are tuned. The rest are run as usual on the whole sample, so both kinds can be combined in a single call:
+
+```{r, kfold_mixed}
+set.seed(1)
+unif_test(data = ax_data, type = c("Rayleigh", "Bingham", "Softmax"),
+          tune = TRUE, K_fold = 5)
 ```
 
 ## A data example: are Venusian craters uniformly distributed?

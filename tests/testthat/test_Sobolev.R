@@ -49,7 +49,7 @@ x_eps2 <- x - eps
 
 ## weights_dfs_Sobolev()
 
-test_that("weights_dfs_Sobolev erros if invalid test name", {
+test_that("weights_dfs_Sobolev errors if invalid test name", {
 
   expect_error(weights_dfs_Sobolev(p = 2, K = 4, type = "Invent"))
   expect_error(weights_dfs_Sobolev(p = 3, K = 4, type = "Watson"))
@@ -197,6 +197,144 @@ test_that("Gegen_coefs vs. weights_dfs_Sobolev for Softmax", {
                    tolerance = 1e-5)
     }
   }
+
+})
+
+test_that("Softmax weights for large K_max: no besselI underflow warnings", {
+
+  # besselI(kappa, nu) underflows to zero for nu >~ 400 if kappa <= 50, and
+  # warns "precision lost" for each such order
+  for (p in 2:3) {
+    for (kappa in c(0.01, 50)) {
+      expect_no_warning(w <- weights_dfs_Sobolev(p = p, K_max = 1e4, thre = 0,
+                                                 type = "Softmax",
+                                                 Softmax_kappa = kappa,
+                                                 verbose = FALSE)$weights)
+      expect_true(all(is.finite(w)))
+
+      # The muffled warnings only affect negligible weights: the orders where
+      # besselI() warns form the tail of the series, and their weights are
+      # (all but a few subnormal ones) exactly zero
+      nu <- seq_len(1e4) + (p > 2) * (p / 2 - 1)
+      warned <- vapply(nu, function(nu_k) {
+        warn <- FALSE
+        withCallingHandlers(besselI(x = kappa, nu = nu_k, expon.scaled = TRUE),
+                            warning = function(cnd) {
+                              warn <<- TRUE
+                              invokeRestart("muffleWarning")
+                            })
+        warn
+      }, logical(1))
+      expect_true(any(warned))
+      expect_true(all(warned[which(warned)[1]:1e4]))
+      expect_lt(max(w[warned]), 1e-290)
+      expect_lte(sum(w[warned] > 0), 5)
+    }
+  }
+  expect_no_warning(null_var_Sobolev(n = 20, p = 3, type = "Softmax",
+                                     Softmax_kappa = c(0.01, 50), K_max = 1e4))
+
+  # Other besselI() warnings are not muffled: negative kappa is out of range
+  # (warnings "value out of range" and "NaNs produced")
+  warns <- character()
+  withCallingHandlers(
+    weights_dfs_Sobolev(p = 2, K_max = 5, thre = 0, type = "Softmax",
+                        Softmax_kappa = -1, verbose = FALSE),
+    warning = function(w) {
+      warns <<- c(warns, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    })
+  expect_gte(length(warns), 1)
+
+})
+
+test_that("psi_tilde_0_Sobolev equals the closed forms of the full series", {
+
+  # Poisson, Softmax: closed forms of psi(0) - b_0, recovered with K_max large
+  for (p in c(2, 3, 6)) {
+    for (rho in c(0.3, 0.7)) {
+      b_0 <- (1 - rho)^(p - 1) / (1 + rho)
+      expect_equal(psi_tilde_0_Sobolev(p = p, type = "Poisson", K_max = 1e4,
+                                       Poisson_rho = rho),
+                   ((1 - rho) / sqrt(1 - 2 * rho + rho^2))^p - b_0)
+    }
+    for (kappa in c(0.5, 5)) {
+      log_b_0 <- switch((p > 2) + 1,
+                        log(besselI(x = kappa, nu = 0, expon.scaled = TRUE)),
+                        (0.5 * p - 1) * (log(2) - log(kappa)) +
+                          lgamma(0.5 * p - 1) + log(0.5 * p - 1) +
+                          log(besselI(x = kappa, nu = 0.5 * p - 1,
+                                      expon.scaled = TRUE)))
+      expect_equal(psi_tilde_0_Sobolev(p = p, type = "Softmax", K_max = 1e4,
+                                       Softmax_kappa = kappa),
+                   1 - exp(log_b_0))
+    }
+  }
+
+  # Stereo: the Gegenbauer series at theta = 0
+  for (p in c(4, 6)) {
+    for (a in c(-0.5, 0.5)) {
+      v_k2 <- weights_dfs_Sobolev(p = p, K_max = 1e3, thre = 0,
+                                  type = "Stereo", Stereo_a = a,
+                                  verbose = FALSE)$weights
+      expect_equal(psi_tilde_0_Sobolev(p = p, type = "Stereo", K_max = 1e3,
+                                       Stereo_a = a),
+                   Gegen_series(theta = 0,
+                                coefs = vk2_to_bk(vk2 = v_k2, p = p),
+                                k = 1:1e3, p = p))
+    }
+  }
+
+  # Truncated as the series: the sum of the first K_max weights times dfs
+  w <- weights_dfs_Sobolev(p = 3, K_max = 50, thre = 0, type = "Poisson",
+                           Poisson_rho = 0.9, verbose = FALSE)
+  expect_equal(psi_tilde_0_Sobolev(p = 3, type = "Poisson", K_max = 50,
+                                   Poisson_rho = 0.9),
+               sum(w$weights * w$dfs))
+
+})
+
+test_that("Truncated series with truncated centering approximate the full
+          series (Poisson and Softmax)", {
+
+  # With the full-series centering, these truncations give errors of 0.02-1 in
+  # the distribution functions; with the truncated centering, below 1e-3.
+  # Imhof's method may note "Qq + abserr is positive" (warnings) near the
+  # boundaries of the support, so warnings are silenced locally
+  x_pois <- seq(-0.1, 0.3, by = 0.05)
+  x_soft <- seq(-0.5, 2, by = 0.25)
+  for (p in c(2, 3, 6)) {
+    ref <- suppressWarnings(
+      p_sph_stat_Poisson(x_pois, p = p, rho = 0.9, K_max = 1e4,
+                         verbose = FALSE))
+    expect_equal(suppressWarnings(
+      p_sph_stat_Poisson(x_pois, p = p, rho = 0.9, K_max = 50,
+                         verbose = FALSE)), ref, tolerance = 1e-3)
+    ref <- suppressWarnings(
+      p_sph_stat_Softmax(x_soft, p = p, kappa = 20, K_max = 1e4,
+                         verbose = FALSE))
+    expect_equal(suppressWarnings(
+      p_sph_stat_Softmax(x_soft, p = p, kappa = 20, K_max = 10,
+                         verbose = FALSE)), ref, tolerance = 1e-3)
+  }
+  for (p in 2:3) {
+    ref <- suppressWarnings(
+      d_sph_stat_Poisson(x_pois, p = p, rho = 0.9, K_max = 1e4,
+                         verbose = FALSE))
+    expect_equal(suppressWarnings(
+      d_sph_stat_Poisson(x_pois, p = p, rho = 0.9, K_max = 50,
+                         verbose = FALSE)), ref, tolerance = 1e-3)
+  }
+
+  # Circular versions coincide with the spherical ones for p = 2
+  expect_equal(p_cir_stat_Poisson(x_pois, rho = 0.9, K_max = 50,
+                                  verbose = FALSE),
+               p_sph_stat_Poisson(x_pois, p = 2, rho = 0.9, K_max = 50,
+                                  verbose = FALSE))
+  expect_equal(d_cir_stat_Softmax(x_soft, kappa = 20, K_max = 10,
+                                  verbose = FALSE),
+               d_sph_stat_Softmax(x_soft, p = 2, kappa = 20, K_max = 10,
+                                  verbose = FALSE))
 
 })
 
@@ -1020,6 +1158,307 @@ test_that("Watson vs. Sobolev statistic using f in MJ (2000) page 114", {
   expect_false(isTRUE(all.equal(wat, int1_mod, tolerance = 1e-3)))
   expect_false(isTRUE(all.equal(diff(wat / int1_mod), rep(0, M - 1),
                                 tolerance = 1e-3)))
+
+})
+
+## Sobolev statistics' variance under uniformity
+
+n <- 20
+
+# Unnamed null variances, for comparisons with numerical values
+null_var <- function(...) unname(null_var_Sobolev(...))
+
+# Integral of psi and psi^2 under H_0, for t = cos(theta_12)
+var_psi_int <- function(psi, p) {
+
+  dens_t <- function(t) (1 - t^2)^((p - 3) / 2) / beta(1 / 2, (p - 1) / 2)
+  m1 <- integrate(function(t) psi(t) * dens_t(t), -1, 1,
+                  rel.tol = 1e-12)$value
+  m2 <- integrate(function(t) psi(t)^2 * dens_t(t), -1, 1,
+                  rel.tol = 1e-12)$value
+  m2 - m1^2
+
+}
+
+test_that("Null variance matches numerical integration", {
+
+  for (p in 2:5) {
+
+    # Softmax kernel, normalized as in sph_stat_Softmax
+    for (kappa in c(0.1, 1, 10)) {
+
+      expect_equal(null_var(n = n, p = p, type = "Softmax",
+                            Softmax_kappa = kappa),
+                   2 * (n - 1) / n *
+                     var_psi_int(function(t) exp(kappa * (t - 1)), p = p),
+                   tolerance = 1e-6)
+
+    }
+
+    # Poisson kernel, normalized as in sph_stat_Poisson
+    for (rho in c(0.1, 0.25, 0.75)) {
+
+      psi <- function(t) ((1 - rho) / sqrt(1 - 2 * rho * t + rho^2))^p
+      expect_equal(null_var(n = n, p = p, type = "Poisson",
+                            Poisson_rho = rho),
+                   2 * (n - 1) / n * var_psi_int(psi, p = p),
+                   tolerance = 1e-6)
+
+    }
+
+    # Ajne: psi(theta) = theta / (2 * pi)
+    expect_equal(null_var(n = n, p = p, type = "Ajne", K_max = 1e4),
+                 2 * (n - 1) / n *
+                   var_psi_int(function(t) acos(t) / (2 * pi), p = p),
+                 tolerance = 1e-6)
+
+    # Gine_Gn: psi(theta) = c_p * sin(theta)
+    c_p <- (p - 1) / 4 * (gamma((p - 1) / 2) / gamma(p / 2))^2
+    expect_equal(null_var(n = n, p = p, type = "Gine_Gn", K_max = 1e4),
+                 2 * (n - 1) / n *
+                   var_psi_int(function(t) c_p * sqrt(1 - t^2), p = p),
+                 tolerance = 1e-6)
+
+    # Bakshaev: psi(x, y) = ||x - y||
+    expect_equal(null_var(n = n, p = p, type = "Bakshaev", K_max = 1e4),
+                 2 * (n - 1) / n *
+                   var_psi_int(function(t) sqrt(2 - 2 * t), p = p),
+                 tolerance = 1e-6)
+
+    # Riesz: psi(x, y) = ||x - y||^s
+    for (s in c(0.5, 1.5)) {
+
+      expect_equal(null_var(n = n, p = p, type = "Riesz", Riesz_s = s,
+                            K_max = 1e4),
+                   2 * (n - 1) / n *
+                     var_psi_int(function(t) (2 - 2 * t)^(s / 2), p = p),
+                   tolerance = 1e-6)
+
+    }
+
+  }
+
+  # Watson: psi(theta) = d (1 - d) / 2, d = theta / (2 * pi). Var = 1 / 720
+  expect_equal(null_var(n = n, p = 2, type = "Watson", K_max = 1e4),
+               2 * (n - 1) / n *
+                 var_psi_int(function(t) {
+                   d <- acos(t) / (2 * pi)
+                   d * (1 - d) / 2
+                 }, p = 2), tolerance = 1e-6)
+  expect_equal(null_var(n = n, p = 2, type = "Watson", K_max = 1e4),
+               2 * (n - 1) / n / 720, tolerance = 1e-6)
+
+})
+
+test_that("Null variance of finite Sobolev statistics", {
+
+  for (p in 2:4) {
+
+    # Explicit sum
+    vk2 <- c(1, 0.5, 0.25)
+    expect_equal(null_var(n = n, p = p, type = "Sobolev", Sobolev_vk2 = vk2),
+                 2 * (n - 1) / n * sum(d_p_k(p = p, k = 1:3) * vk2^2))
+
+    # Rayleigh, as Sobolev with vk2 = 1: Var = 2 (n - 1) / n * p
+    expect_equal(null_var(n = n, p = p, type = "Sobolev", Sobolev_vk2 = 1),
+                 2 * (n - 1) / n * p)
+
+    # Stein uses Stein_K terms, as unif_stat()
+    vk2_Stein <- weights_dfs_Sobolev(p = p, K_max = 5, thre = 0,
+                                     type = "Stein", verbose = FALSE)$weights
+    expect_equal(null_var(n = n, p = p, type = "Stein", Stein_K = 5),
+                 2 * (n - 1) / n *
+                   sum(d_p_k(p = p, k = seq_along(vk2_Stein)) * vk2_Stein^2))
+
+  }
+
+})
+
+test_that("Null variance equals MC variance for all the Sobolev statistics", {
+
+  skip_on_cran()
+  params <- list(Poisson_rho = c(0.25, 0.75), Pycke_q = c(0.25, 0.75),
+                 Riesz_s = c(0.5, 1.5), Rothman_t = c(0.25, 0.5),
+                 Sobolev_vk2 = rbind(c(1, 0.5, 0.25), c(0, 0, 1)),
+                 Softmax_kappa = c(1, 10), Stereo_a = c(-1, 1))
+  for (p in 2:4) {
+
+    # All the Sobolev statistics, named as the columns of unif_stat_MC()
+    v <- do.call(null_var_Sobolev,
+                 c(list(n = n, p = p, type = "all"), params))
+    types <- unique(sub("\\.[0-9]+$", "", names(v)))
+    set.seed(p)
+    stats <- do.call(unif_stat_MC, c(list(n = n, type = types, p = p,
+                                          M = 2e4), params))$stats_MC
+    MC_var <- apply(stats, 2, var)
+    expect_setequal(names(v), names(MC_var))
+    fin <- is.finite(v)
+    expect_equal(v[fin], MC_var[names(v)[fin]], tolerance = 5e-2)
+    expect_equal(names(v)[!fin],
+                 if (p == 3) c("Stereo.1", "Stereo.2") else character(0))
+
+  }
+
+})
+
+test_that("null_var_Sobolev with several types and type = \"all\"", {
+
+  # Several types equal one type at a time, in the order of type
+  types <- c("Softmax", "PCvM", "Poisson", "Ajne")
+  v <- null_var_Sobolev(n = n, p = 3, type = types,
+                        Poisson_rho = c(0.25, 0.75))
+  expect_named(v, c("Softmax", "PCvM", "Poisson.1", "Poisson.2", "Ajne"))
+  expect_equal(v, c(null_var_Sobolev(n = n, p = 3, type = "Softmax"),
+                    null_var_Sobolev(n = n, p = 3, type = "PCvM"),
+                    null_var_Sobolev(n = n, p = 3, type = "Poisson",
+                                     Poisson_rho = c(0.25, 0.75)),
+                    null_var_Sobolev(n = n, p = 3, type = "Ajne")))
+
+  # Duplicated types are removed
+  expect_equal(null_var_Sobolev(n = n, p = 3, type = c("PCvM", "PCvM")),
+               null_var_Sobolev(n = n, p = 3, type = "PCvM"))
+
+  # "all": the Sobolev statistics of avail_*_tests, in their order
+  for (p in 2:4) {
+
+    avail <- if (p == 2) avail_cir_tests else avail_sph_tests
+    v_all <- null_var_Sobolev(n = n, p = p, type = "all")
+    expect_true(all(names(v_all) %in% avail))
+    expect_equal(names(v_all), avail[avail %in% names(v_all)])
+    expect_equal(v_all, null_var_Sobolev(n = n, p = p, type = names(v_all)))
+    expect_equal("Stereo" %in% names(v_all), p > 2)
+    expect_equal(all(c("Watson", "Rothman", "Hermans_Rasson", "Pycke_q") %in%
+                       names(v_all)), p == 2)
+
+  }
+  expect_equal(null_var_Sobolev(n = n, p = 3),
+               null_var_Sobolev(n = n, p = 3, type = "all"))
+
+})
+
+test_that("Internal lists of Sobolev statistics are consistent", {
+
+  # Weights are available for all of them
+  for (t in type_Sobolev_2) {
+
+    expect_no_error(weights_dfs_Sobolev(p = 2, type = t, K_max = 10,
+                                        verbose = FALSE))
+    expect_error(weights_dfs_Sobolev(p = 3, type = t, K_max = 10,
+                                     verbose = FALSE))
+
+  }
+  for (t in type_Sobolev_p) {
+
+    expect_no_error(weights_dfs_Sobolev(p = 3, type = t, K_max = 10,
+                                        verbose = FALSE))
+
+  }
+  expect_error(weights_dfs_Sobolev(p = 3, type = "Rayleigh", verbose = FALSE))
+
+  # They are available in unif_stat() (Stereo is not defined for p = 2)
+  expect_true(all(type_Sobolev_2 %in% avail_cir_tests))
+  expect_true(all(setdiff(type_Sobolev_p, "Stereo") %in% avail_cir_tests))
+  expect_true(all(type_Sobolev_p %in% avail_sph_tests))
+
+  # null_var_Sobolev(type = "all") covers exactly them
+  expect_setequal(names(null_var_Sobolev(n = n, p = 2)),
+                  setdiff(c(type_Sobolev_p, type_Sobolev_2), "Stereo"))
+  expect_setequal(names(null_var_Sobolev(n = n, p = 4)), type_Sobolev_p)
+
+})
+
+test_that("null_var_Sobolev is vectorized in n and in the parameters", {
+
+  ns <- c(10, 11, 50)
+  rho <- c(0.1, 0.25, 0.75)
+  v <- null_var_Sobolev(n = ns, p = 3, type = "Poisson", Poisson_rho = rho)
+  expect_equal(dim(v), c(length(ns), length(rho)))
+  expect_equal(dimnames(v), list(as.character(ns),
+                                 paste0("Poisson.", seq_along(rho))))
+  for (i in seq_along(ns)) {
+
+    expect_equal(v[i, ], null_var_Sobolev(n = ns[i], p = 3, type = "Poisson",
+                                          Poisson_rho = rho))
+    for (j in seq_along(rho)) {
+
+      expect_equal(unname(v[i, j]),
+                   null_var(n = ns[i], p = 3, type = "Poisson",
+                            Poisson_rho = rho[j]))
+
+    }
+
+  }
+
+  # Several types and n
+  v <- null_var_Sobolev(n = ns, p = 3, type = c("PCvM", "Softmax"),
+                        Softmax_kappa = c(1, 10))
+  expect_equal(dimnames(v), list(as.character(ns),
+                                 c("PCvM", "Softmax.1", "Softmax.2")))
+  expect_equal(v[2, ], null_var_Sobolev(n = ns[2], p = 3,
+                                        type = c("PCvM", "Softmax"),
+                                        Softmax_kappa = c(1, 10)))
+
+  # Names of a single statistic with a parameter of length one
+  expect_named(null_var_Sobolev(n = 10, p = 3, type = "PCvM"), "PCvM")
+  expect_named(null_var_Sobolev(n = 10, p = 3, type = "Poisson"), "Poisson")
+
+  # Other vectorized parameters
+  expect_named(null_var_Sobolev(n = 10, p = 3, type = "Softmax",
+                                Softmax_kappa = c(0.1, 1, 10)),
+               paste0("Softmax.", 1:3))
+  expect_named(null_var_Sobolev(n = 10, p = 4, type = "Stereo",
+                                Stereo_a = c(-1, 0, 1)),
+               paste0("Stereo.", 1:3))
+  expect_named(null_var_Sobolev(n = 10, p = 3, type = "Riesz",
+                                Riesz_s = c(0.5, 1, 1.5)),
+               paste0("Riesz.", 1:3))
+  expect_named(null_var_Sobolev(n = 10, p = 3, type = "PRt",
+                                Rothman_t = c(0.25, 0.5)),
+               paste0("PRt.", 1:2))
+  expect_named(null_var_Sobolev(n = 10, p = 2, type = c("Rothman", "PRt"),
+                                Rothman_t = c(0.25, 0.5)),
+               c(paste0("Rothman.", 1:2), paste0("PRt.", 1:2)))
+  expect_named(null_var_Sobolev(n = 10, p = 2, type = "Pycke_q",
+                                Pycke_q = c(0.25, 0.5)),
+               paste0("Pycke_q.", 1:2))
+  vk2 <- rbind(c(1, 0.5, 0.25), c(0, 0, 1))
+  expect_equal(null_var(n = 10, p = 3, type = "Sobolev", Sobolev_vk2 = vk2),
+               c(null_var(n = 10, p = 3, type = "Sobolev",
+                          Sobolev_vk2 = vk2[1, ]),
+                 null_var(n = 10, p = 3, type = "Sobolev",
+                          Sobolev_vk2 = vk2[2, ])))
+
+  # Parameters of other statistics are ignored
+  expect_length(null_var_Sobolev(n = 10, p = 3, type = "PCvM",
+                                 Poisson_rho = rho), 1)
+
+})
+
+test_that("null_var_Sobolev edge cases, errors, and warnings", {
+
+  # Stereo: not defined for p = 2 and infinite variance for p = 3
+  expect_error(null_var_Sobolev(n = n, p = 2, type = "Stereo"),
+               "not Sobolev statistic")
+  expect_equal(null_var(n = n, p = 3, type = "Stereo",
+                        Stereo_a = c(-1, 0, 1)), rep(Inf, 3))
+
+  # Types must be Sobolev statistics for the dimension
+  expect_error(null_var_Sobolev(n = n, p = 3, type = "Rayleigh"),
+               "\"Rayleigh\" not Sobolev statistic")
+  expect_error(null_var_Sobolev(n = n, p = 3, type = c("PCvM", "Watson")),
+               "\"Watson\" not Sobolev statistic")
+  expect_error(null_var_Sobolev(n = n, p = 3, type = c("Bingham", "Watson")),
+               "\"Bingham\", \"Watson\" not Sobolev statistic")
+
+  # Zero variance for degenerate kernels and n = 1
+  expect_equal(null_var(n = n, p = 3, type = "Softmax", Softmax_kappa = 0), 0)
+  expect_equal(null_var(n = 1, p = 3, type = "PCvM"), 0)
+
+  # Warning if the series has not converged
+  expect_warning(null_var_Sobolev(n = n, p = 4, type = "Stereo", K_max = 20),
+                 "may not have converged")
+  expect_no_warning(null_var_Sobolev(n = n, p = 3, type = "Poisson",
+                                     Poisson_rho = 0.9))
 
 })
 

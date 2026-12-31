@@ -126,7 +126,18 @@ weighted sum of chi squared random variables:
   cumulative distribution function with \code{M} simulated samples.
 }
 The Imhof method is exact up to the prescribed numerical accuracy. It is
-also the most time-consuming method. The density and quantile functions
+also the most time-consuming method. Its numerical integration may fail,
+e.g., with large degrees of freedom, giving upper tail probabilities of
+\code{0.5} or non-positive for some or all \code{x}. Failures are
+detected (upper tail probabilities within \code{1e-4} of \code{0.5} that
+are impossible by Cantelli's inequality, or where the distribution function
+of the Hall--Buckley--Eagleson approximation differs from \code{0.5} by
+more than \code{0.025}; or non-positive upper tail probabilities where that
+of the Hall--Buckley--Eagleson approximation is larger than
+\code{100 * imhof_epsabs}), and replaced by the Hall--Buckley--Eagleson
+approximation with a warning. In \code{d_wschisq} and \code{q_wschisq}, a
+failure at any evaluation replaces all the output by the
+Hall--Buckley--Eagleson approximation. The density and quantile functions
 for this approximation are obtained by numerical differentiation and
 inversion, respectively, of the approximated distribution.
 

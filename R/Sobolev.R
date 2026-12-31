@@ -148,6 +148,15 @@ d_p_k <- function(p, k, log = FALSE) {
 }
 
 
+# Sobolev statistics with weights available in weights_dfs_Sobolev():
+# circular-specific statistics (p = 2) and statistics for arbitrary dimension
+# p. Used by weights_dfs_Sobolev() and null_var_Sobolev()
+type_Sobolev_2 <- c("Watson", "Rothman", "Hermans_Rasson", "Pycke_q")
+type_Sobolev_p <- c("Ajne", "Gine_Gn", "Gine_Fn", "Bakshaev", "Riesz",
+                    "PCvM", "PAD", "PRt", "Poisson", "Softmax", "Stein",
+                    "Stereo", "Sobolev")
+
+
 #' @rdname Sobolev
 #' @export
 weights_dfs_Sobolev <- function(p, K_max = 1e3, thre = 1e-3, type,
@@ -162,13 +171,8 @@ weights_dfs_Sobolev <- function(p, K_max = 1e3, thre = 1e-3, type,
   # alpha
   alpha <- 0.5 * p - 1
 
-  # Sobolev tests
-  type_Sobolev_2 <- c("Watson", "Rothman", "Hermans_Rasson", "Pycke_q")
-  type_Sobolev_p <- c("Ajne", "Gine_Gn", "Gine_Fn", "Bakshaev", "Riesz",
-                      "PCvM", "PAD", "PRt", "Poisson", "Softmax", "Stein",
-                      "Stereo", "Sobolev")
-
-  # Sobolev weights and dfs
+  # Sobolev weights and dfs (Sobolev statistics in type_Sobolev_2 and
+  # type_Sobolev_p)
   if (p == 2 && type %in% type_Sobolev_2) {
 
     if (type == "Watson") {
@@ -489,17 +493,26 @@ weights_dfs_Sobolev <- function(p, K_max = 1e3, thre = 1e-3, type,
       # Sequence of indexes
       k <- 1:K_max
 
-      # log(b_k)
+      # log(b_k). For large orders, besselI() underflows to zero (the weights
+      # are then negligible) and warns "bessel_i(x,nu=...): precision lost"
+      # for each order. Only these warnings are muffled, identified by their
+      # untranslated prefix; others (e.g., out of range) are kept
+      bessel_k <- withCallingHandlers(
+        besselI(x = Softmax_kappa, nu = k + (p > 2) * alpha,
+                expon.scaled = TRUE),
+        warning = function(w) {
+          if (grepl("^bessel_i\\([^)]*,nu=", conditionMessage(w))) {
+            invokeRestart("muffleWarning")
+          }
+        })
       if (p == 2) {
 
-        log_vk2 <- log(2 - (k == 0)) +
-          log(besselI(x = Softmax_kappa, nu = k, expon.scaled = TRUE))
+        log_vk2 <- log(2 - (k == 0)) + log(bessel_k)
 
       } else {
 
         log_vk2 <- alpha * log(2 / Softmax_kappa) + lgamma(alpha) +
-          log(k + alpha) + log(besselI(x = Softmax_kappa, nu = k + alpha,
-                                       expon.scaled = TRUE))
+          log(k + alpha) + log(bessel_k)
 
       }
 
@@ -658,6 +671,25 @@ d_Sobolev <- function(x, p, type, method = c("I", "SW", "HBE")[1], K_max = 1e3,
 }
 
 
+# Shift psi_tilde(0) = sum_{k = 1}^K v_k^2 d_{p, k} from the U- to the
+# V-statistic form of a Sobolev statistic, computed with the same (truncated)
+# weights as p_Sobolev() and d_Sobolev() (K_max, thre, and x_tail). Truncating
+# the shift as the series keeps the omitted tail centred.
+# ... may contain Poisson_rho, Softmax_kappa, Stereo_a, and x_tail;
+# other arguments are ignored
+psi_tilde_0_Sobolev <- function(p, type, K_max = 1e3, thre = 0, ...) {
+
+  dots <- list(...)
+  dots <- dots[names(dots) %in% c("Poisson_rho", "Softmax_kappa", "Stereo_a",
+                                  "x_tail")]
+  weights_dfs <- do.call(weights_dfs_Sobolev,
+                         c(list(p = p, K_max = K_max, thre = thre, type = type,
+                                verbose = FALSE), dots))
+  return(sum(weights_dfs$weights * weights_dfs$dfs))
+
+}
+
+
 #' @rdname Sobolev
 #' @export
 p_Sobolev <- function(x, p, type, method = c("I", "SW", "HBE", "MC")[1],
@@ -700,6 +732,219 @@ q_Sobolev <- function(u, p, type, method = c("I", "SW", "HBE", "MC")[1],
                                      x_tail = x_tail)
   q_wschisq(u = u, weights = weights_dfs$weights, dfs = weights_dfs$dfs,
             ncps = ncps, method = method, ...)
+
+}
+
+
+#' @title Null variance of Sobolev statistics
+#'
+#' @description Exact variance under uniformity of a Sobolev statistic
+#' \eqn{T_n} of uniformity on \eqn{S^{p-1}}, for a sample of size \eqn{n}, as
+#' computed by \code{\link{unif_stat}}. If the asymptotic null distribution of
+#' \eqn{T_n} is \eqn{\sum_{k = 1}^\infty v_k^2 \chi^2_{d_{p, k}}} (see
+#' \code{\link{Sobolev}}), then
+#' \deqn{\mathrm{Var}_{H_0}[T_n] =
+#' \frac{2(n - 1)}{n} \mathrm{Var}_{H_0}[\psi({\bf X}_1'{\bf X}_2)] =
+#' \frac{2(n - 1)}{n} \sum_{k = 1}^\infty d_{p, k} v_k^4,}{
+#' Var_H0[T_n] = 2 (n - 1) / n Var_H0[\psi(X_1'X_2)] =
+#' 2 (n - 1) / n \sum_{k = 1}^\infty d_{p, k} v_k^4,}
+#' where \eqn{\psi} is the kernel of the statistic (Proposition 4 in
+#' Fernández-de-Marcos and García-Portugués (2023)). The series is truncated
+#' at \code{K_max} terms.
+#'
+#' @param n sample size(s), a vector.
+#' @param p ambient dimension of \eqn{S^{p-1}}, \eqn{p \ge 2}.
+#' @param type names of the Sobolev statistics, using the naming of
+#' \code{\link{avail_cir_tests}} and \code{\link{avail_sph_tests}}. Must
+#' be statistics supported by \code{\link{weights_dfs_Sobolev}} for the
+#' dimension \code{p}. If \code{"all"} (default), all the Sobolev statistics
+#' available for \code{p} are considered.
+#' @param K_max truncation of the series. Defaults to \code{1e3}. For
+#' \code{type = "Stein"}, \code{Stein_K} is used instead, as in
+#' \code{\link{unif_stat}}.
+#' @param tol_conv relative tolerance for the convergence of the series: a
+#' warning is issued if the terms from \code{K_max / 2} to \code{K_max} add
+#' more than \code{tol_conv} times the sum. Defaults to \code{1e-2}.
+#' @param verbose output information about the truncation? Defaults to
+#' \code{FALSE}.
+#' @inheritParams unif_stat
+#' @details As in \code{\link{unif_stat}}, the test-specific parameters are
+#' vectorized: \code{Poisson_rho}, \code{Pycke_q}, \code{Riesz_s},
+#' \code{Rothman_t} (\code{"Rothman"} and \code{"PRt"}), \code{Softmax_kappa},
+#' \code{Stereo_a}, and the rows of \code{Sobolev_vk2}.
+#'
+#' For the Softmax statistic, the closed form
+#' \eqn{\mathrm{Var}_{H_0}[\psi] = b_{0, p}(\psi(\cdot; 2\kappa)) -
+#' b_{0, p}^2(\psi(\cdot; \kappa))}{Var_H0[\psi] =
+#' b_{0, p}(\psi(.; 2\kappa)) - b_{0, p}(\psi(.; \kappa))^2} is used.
+#'
+#' For \code{type = "Stereo"} and \code{p = 3} the variance is not finite and
+#' \code{Inf} is returned.
+#' @return A named vector with the variances if \code{length(n) == 1};
+#' otherwise a matrix with rows for each \code{n}.
+#' There is an entry (or column) for each \code{type} and each
+#' value of its test-specific parameter, named as the columns returned by
+#' \code{\link{unif_stat}}.
+#' @references
+#' Fernández-de-Marcos, A. and García-Portugués, E. (2023) On new omnibus tests
+#' of uniformity on the hypersphere. \emph{Test}, 32(4):1508--1529.
+#' \doi{10.1007/s11749-023-00882-x}
+#' @keywords internal
+null_var_Sobolev <- function(n, p, type = "all", K_max = 1e3,
+                             Poisson_rho = 0.5,
+                             Pycke_q = 0.5, Riesz_s = 1, Rothman_t = 1 / 3,
+                             Sobolev_vk2 = c(0, 0, 1), Softmax_kappa = 1,
+                             Stein_K = 10, Stein_cf = FALSE, Stereo_a = 0,
+                             tol_conv = 1e-2, verbose = FALSE) {
+
+  # Sobolev statistics for the dimension p (type_Sobolev_p, and
+  # type_Sobolev_2 if p = 2) available in unif_stat(), in the order of
+  # avail_*_tests
+  if (p == 2) {
+
+    avail <- avail_cir_tests
+    type_Sobolev <- c(type_Sobolev_p, type_Sobolev_2)
+
+  } else {
+
+    avail <- avail_sph_tests
+    type_Sobolev <- type_Sobolev_p
+
+  }
+  type_Sobolev <- avail[avail %in% type_Sobolev]
+
+  # Check type
+  if (identical(type, "all")) {
+
+    type <- type_Sobolev
+
+  }
+  type <- unique(type)
+  wrong_type <- !(type %in% type_Sobolev)
+  if (any(wrong_type)) {
+
+    stop(paste0("\"", paste(type[wrong_type], collapse = "\", \""),
+                "\" not Sobolev statistic(s) for p = ", p, ". Must be in: \"",
+                paste(type_Sobolev, collapse = "\", \""), "\"."))
+
+  }
+
+  # Variance of the kernel under H_0, Var_H0[psi] = sum_k d_{p, k} v_k^4, for
+  # each statistic and value of its parameter
+  var_psi <- lapply(type, function(t) {
+
+    # Test-specific parameter over which the variance is vectorized
+    param_name <- switch(t, "Poisson" = "Poisson_rho", "Pycke_q" = "Pycke_q",
+                         "Riesz" = "Riesz_s", "Rothman" = "Rothman_t",
+                         "PRt" = "Rothman_t", "Sobolev" = "Sobolev_vk2",
+                         "Softmax" = "Softmax_kappa", "Stereo" = "Stereo_a",
+                         NULL)
+    if (is.null(param_name)) {
+
+      params <- list(NULL)
+
+    } else if (param_name == "Sobolev_vk2") {
+
+      vk2 <- rbind(Sobolev_vk2)
+      params <- lapply(seq_len(nrow(vk2)), function(i) vk2[i, ])
+
+    } else {
+
+      params <- as.list(get(x = param_name))
+
+    }
+
+    v <- vapply(params, function(lambda) {
+
+      # Infinite variance of Stereo for p = 3
+      if (t == "Stereo" && p == 3) {
+
+        return(Inf)
+
+      }
+
+      # Closed form for Softmax: psi^2(.; kappa) = psi(.; 2 * kappa),
+      # hence Var_H0[psi] = b_0(psi(2 * kappa)) - b_0(psi(kappa))^2
+      if (t == "Softmax") {
+
+        return(b0_Softmax(kappa = 2 * lambda, p = p) -
+                 b0_Softmax(kappa = lambda, p = p)^2)
+
+      }
+
+      # Weights v_k^2 and dfs d_{p, k} (log scale, no truncation)
+      args <- list(p = p, K_max = ifelse(t == "Stein", Stein_K, K_max),
+                   thre = 0, type = t, Stein_cf = Stein_cf, log = TRUE,
+                   verbose = verbose)
+      if (!is.null(param_name)) {
+
+        args[[param_name]] <- lambda
+
+      }
+      log_wd <- do.call(what = weights_dfs_Sobolev, args = args)
+      terms <- exp(log_wd$dfs + 2 * log_wd$weights)
+      var_sum <- sum(terms)
+
+      # Convergence of the series (not for the finite Sobolev statistics)
+      if (!(t %in% c("Sobolev", "Stein")) && var_sum > 0) {
+
+        K <- length(terms)
+        tail <- sum(terms[seq(K %/% 2 + 1, K)])
+        if (tail > tol_conv * var_sum) {
+
+          warning(paste0("The series of the null variance of \"", t,
+                         "\" may not have converged with K_max = ", K_max,
+                         ": the last half of the terms adds ",
+                         sprintf("%.2e", tail / var_sum), " of the sum. ",
+                         "Increase K_max."))
+
+        }
+
+      }
+      return(var_sum)
+
+    }, numeric(1))
+
+    # Names as in unif_stat(): "t" or "t.1", "t.2", ...
+    names(v) <- if (length(v) == 1) t else paste0(t, ".", seq_along(v))
+    return(v)
+
+  })
+  var_psi <- unlist(var_psi)
+
+  # Variance of T_n
+  if (length(n) == 1) {
+
+    var_Tn <- 2 * (n - 1) / n * var_psi
+
+  } else {
+
+    var_Tn <- outer(2 * (n - 1) / n, var_psi)
+    rownames(var_Tn) <- n
+
+  }
+  return(var_Tn)
+
+}
+
+
+# Expectation under uniformity of the Softmax kernel
+# psi(theta; kappa) = exp(kappa * (cos(theta) - 1)) on S^{p-1}, as in
+# sph_stat_Softmax(), for a concentration kappa >= 0
+b0_Softmax <- function(kappa, p) {
+
+  if (kappa == 0) {
+
+    return(1)
+
+  }
+  b0 <- besselI(x = kappa, nu = 0.5 * p - 1, expon.scaled = TRUE)
+  if (p > 2) {
+
+    b0 <- b0 * (2 / kappa)^(0.5 * p - 1) * gamma(0.5 * p)
+
+  }
+  return(b0)
 
 }
 
@@ -748,8 +993,8 @@ sph_stat_Sobolev <- function(X, Psi_in_X = FALSE, p = 0, vk2 = c(0, 0, 1)) {
   Tnk <- matrix(0, nrow = M, ncol = ncol(vk2))
   for (j in seq_len(M)) {
 
-      Tnk[j, nonzero_vk2] <- rowSums(Gegen_polyn(theta = X[, j],
-                                                 k = nonzero_vk2, p = p))
+    Tnk[j, nonzero_vk2] <- rowSums(Gegen_polyn(theta = X[, j],
+                                               k = nonzero_vk2, p = p))
 
   }
 

@@ -208,7 +208,7 @@ asymp_tables <- function(qs, tabs) {
                          c(0.25, 0.5, 1, 2))))
     distr_args <- list(x = x, type = j$type, p = j$q + 1, n = n,
                        approx = "asymp", K_max = K_tr, method = "I",
-                       thre = 0, verbose = FALSE)
+                       thre = 0)
     distr_args[[tune_params[[j$type]]]] <- grids[[j$type]][j$idx]
     F <- suppressWarnings(suppressMessages(do.call(unif_stat_distr,
                                                    distr_args)))

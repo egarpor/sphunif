@@ -89,16 +89,16 @@ test_that("Vectorization works for Sobolev test with other tests", {
   expect_no_error(test_mc <- unif_test(X2, type = c("Sobolev", "Ajne"),
                                        p_value = "MC", M = 100,
                                        Sobolev_vk2 = Sobolev_vk2))
-  expect_no_error(test_as <- unif_test(X2, type = c("Sobolev", "Ajne"),
-                                       p_value = "asymp",
-                                       Sobolev_vk2 = Sobolev_vk2))
+  expect_no_error(test_as <- quiet(unif_test(X2, type = c("Sobolev", "Ajne"),
+                                             p_value = "asymp",
+                                             Sobolev_vk2 = Sobolev_vk2)))
   expect_equal(test_mc$p.value, test_as$p.value, tolerance = 0.1)
   expect_no_error(test_mc <- unif_test(X3, type = c("Sobolev", "Ajne"),
                                        p_value = "MC", M = 100,
                                        Sobolev_vk2 = Sobolev_vk2))
-  expect_no_error(test_as <- unif_test(X3, type = c("Sobolev", "Ajne"),
-                                       p_value = "asymp",
-                                       Sobolev_vk2 = Sobolev_vk2))
+  expect_no_error(test_as <- quiet(unif_test(X3, type = c("Sobolev", "Ajne"),
+                                             p_value = "asymp",
+                                             Sobolev_vk2 = Sobolev_vk2)))
   expect_equal(test_mc$p.value, test_as$p.value, tolerance = 0.1)
 
 })
@@ -189,8 +189,8 @@ test_that("Non-tunable tests are unchanged and the order follows type", {
   expect_equal(test$PCvM, fixed$PCvM)
 
   # tune = TRUE without tunable tests gives the fixed tests, with a message
-  expect_message(test_fixed <- unif_test(
-    samp_kf_sph, type = c("Rayleigh", "PCvM"), tune = TRUE),
+  expect_message(test_fixed <- quiet_trunc(unif_test(
+    samp_kf_sph, type = c("Rayleigh", "PCvM"), tune = TRUE)),
     "none of the tests is tunable")
   expect_equal(test_fixed, fixed)
 
@@ -310,9 +310,9 @@ test_that("Default grids are used when the grids are not given", {
 test_that("Grids of length one give the fixed-parameter tests and a message", {
 
   # Single tunable test
-  expect_message(test <- unif_test(samp_kf_sph, type = "Poisson",
-                                   tune = TRUE, K_fold = K_kf,
-                                   Poisson_rho = 0.3),
+  expect_message(test <- quiet_trunc(unif_test(samp_kf_sph, type = "Poisson",
+                                               tune = TRUE, K_fold = K_kf,
+                                               Poisson_rho = 0.3)),
                  "Grid of parameters of length one for: Poisson")
   expect_equal(test, quiet(unif_test(samp_kf_sph, type = "Poisson",
                                      Poisson_rho = 0.3)))
@@ -321,9 +321,9 @@ test_that("Grids of length one give the fixed-parameter tests and a message", {
   # Tuning some tests and fixing others
   set.seed(17)
   folds <- k_fold_split(n = n_kf, K_fold = K_kf)
-  expect_message(test <- unif_test(
+  expect_message(test <- quiet_trunc(unif_test(
     samp_kf_sph, type = c("Rayleigh", "Poisson", "Softmax"), tune = TRUE,
-    folds = folds, Poisson_rho = grid_kf$Poisson, Softmax_kappa = 1),
+    folds = folds, Poisson_rho = grid_kf$Poisson, Softmax_kappa = 1)),
     "Grid of parameters of length one for: Softmax")
   expect_named(test, c("Rayleigh", "Poisson", "Softmax"))
   expect_equal(test$Softmax, quiet(unif_test(samp_kf_sph, type = "Softmax",
@@ -333,9 +333,10 @@ test_that("Grids of length one give the fixed-parameter tests and a message", {
                                folds = folds, Poisson_rho = grid_kf$Poisson)))
 
   # p_value = "crit_val" is allowed if no test is tuned
-  expect_message(test <- unif_test(samp_kf_sph, type = "Softmax", tune = TRUE,
-                                   Softmax_kappa = 1, p_value = "crit_val",
-                                   M = 100))
+  expect_message(test <- quiet_trunc(unif_test(samp_kf_sph, type = "Softmax",
+                                               tune = TRUE, Softmax_kappa = 1,
+                                               p_value = "crit_val", M = 100)),
+                 "Grid of parameters of length one for: Softmax")
   expect_s3_class(test, "htest")
 
 })

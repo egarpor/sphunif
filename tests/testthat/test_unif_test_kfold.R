@@ -360,7 +360,7 @@ test_that("stats_MC as a list named by the sample sizes is exact for folds of
                  "only exact for the sample size of its simulation")
 
   # The same checks for a direct call to unif_test_kfold()
-  expect_warning(quiet_msg(unif_test_kfold(
+  expect_warning(quiet(unif_test_kfold(
     data = samp_sph, p = 3, type = "Poisson", folds = folds,
     Poisson_rho = grid$Poisson, p_value = "MC", M = M,
     stats_MC = stats_MC[[2]])),
@@ -531,7 +531,7 @@ test_that("Empirical size of the K-fold tests is close to the nominal level", {
     X <- r_unif_sph(n = 100, p = 3)
     test <- quiet(unif_test(X, type = c("Poisson", "Softmax"), tune = TRUE,
                             K_fold = 5, Poisson_rho = grid$Poisson,
-                            Softmax_kappa = grid$Softmax, verbose = FALSE))
+                            Softmax_kappa = grid$Softmax))
     c(test$Poisson$p.value, test$Softmax$p.value) < alpha
   })
   # 95% binomial band for each rejection rate. The fixed seed makes the check

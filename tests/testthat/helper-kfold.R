@@ -5,7 +5,16 @@
 # Quiet wrapper: asymptotic p-values emit "Series truncated" messages.
 # Only messages are silenced
 quiet <- function(expr) suppressMessages(expr)
-quiet_msg <- function(expr) suppressMessages(expr)
+
+# Silences only the "Series truncated" messages (from the package itself), so
+# that expect_message() still catches the other messages of the expression
+quiet_trunc <- function(expr) {
+  withCallingHandlers(expr, message = function(m) {
+    if (startsWith(conditionMessage(m), "Series truncated")) {
+      invokeRestart("muffleMessage")
+    }
+  })
+}
 
 # Samples
 old_seed <- if (exists(".Random.seed", envir = globalenv()))
